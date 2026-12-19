@@ -4,6 +4,7 @@ import { useDraggable } from "@dnd-kit/core";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 
+import { PlannedDeadline } from "@/components/planning/PlannedDeadline";
 import type { GoalItem } from "@/validators/goal";
 
 type MonthlyGoalCardProps = {
@@ -12,25 +13,16 @@ type MonthlyGoalCardProps = {
   overlay?: boolean;
 };
 
-type CardContentProps = {
-  goal: GoalItem;
-};
+function CardContent({ goal }: { goal: GoalItem }) {
+  const progress = Math.min(100, Math.max(0, goal.progress ?? 0));
 
-function CardContent({ goal }: CardContentProps) {
   return (
     <div className="flex items-start gap-3">
-      {goal.icon ? (
-        <span className="shrink-0 text-lg">
-          {goal.icon}
-        </span>
-      ) : null}
+      {goal.icon && <span className="shrink-0 text-lg">{goal.icon}</span>}
 
       <div className="min-w-0 flex-1">
         <h3
-          className={`
-            break-words text-sm font-semibold text-zinc-100
-            ${goal.completed ? "line-through" : ""}
-          `}
+          className={`break-words text-sm font-semibold text-zinc-100 ${goal.completed ? "line-through" : ""}`}
         >
           {goal.title}
         </h3>
@@ -39,22 +31,17 @@ function CardContent({ goal }: CardContentProps) {
           <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-zinc-800">
             <div
               className="h-full rounded-full bg-zinc-300"
-              style={{
-                width: `${Math.min(
-                  100,
-                  Math.max(0, goal.progress ?? 0),
-                )}%`,
-              }}
+              style={{ width: `${progress}%` }}
             />
           </div>
-
-          <span className="shrink-0 text-xs text-zinc-500">
-            {goal.progress ?? 0}%
-          </span>
+          <span className="shrink-0 text-xs text-zinc-500">{progress}%</span>
         </div>
       </div>
 
-      <span className="shrink-0 select-none text-sm text-zinc-600">
+      <span
+        aria-hidden="true"
+        className="shrink-0 select-none text-sm text-zinc-600"
+      >
         ⋮⋮
       </span>
     </div>
@@ -66,90 +53,80 @@ export function MonthlyGoalCard({
   source,
   overlay = false,
 }: MonthlyGoalCardProps) {
-  const sortable = useSortable({
-    id: `month:${goal._id}`,
-    disabled: source !== "month" || overlay,
-    data: {
-      type: "month-goal",
-      goalId: goal._id,
-      source,
-      status: goal.planning?.month?.status,
-    },
-  });
-
-  const draggable = useDraggable({
-    id: `year-source:${goal._id}`,
-    disabled: source !== "year" || overlay,
-    data: {
-      type: "year-source-goal",
-      goalId: goal._id,
-      source,
-    },
-  });
-
-  /*
-   * DragOverlay is only a visual copy.
-   * It must not receive DnD transforms,
-   * refs or listeners.
-   */
+  // The overlay is visual only. It never registers a second drag target.
   if (overlay) {
     return (
       <article
-        className={`
-          w-[260px] rounded-xl border border-zinc-600
-          bg-zinc-900 p-3 shadow-2xl
-          ${goal.completed ? "opacity-70" : ""}
-        `}
+        className={`w-[260px] rounded-xl border border-zinc-600 bg-zinc-900 p-3 shadow-2xl ${goal.completed ? "opacity-70" : ""}`}
       >
         <CardContent goal={goal} />
       </article>
     );
   }
 
-  const activeHook =
-    source === "month" ? sortable : draggable;
+  return source === "month" ? (
+    <BoardCard goal={goal} />
+  ) : (
+    <SourceCard goal={goal} />
+  );
+}
 
+function SourceCard({ goal }: { goal: GoalItem }) {
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+    id: `year-source:${goal._id}`,
+    data: { type: "year-source-goal", goalId: goal._id, source: "year" },
+  });
+
+  // Only DragOverlay moves while dragging from the source column.
+  return (
+    <article
+      ref={setNodeRef}
+      {...attributes}
+      {...listeners}
+      className={`w-full cursor-grab touch-none rounded-xl border border-zinc-800 bg-zinc-900 p-3 transition-colors hover:border-zinc-600 active:cursor-grabbing
+        ${isDragging ? "opacity-30" : goal.completed ? "opacity-70" : ""}`}
+    >
+      <CardContent goal={goal} />
+    </article>
+  );
+}
+
+function BoardCard({ goal }: { goal: GoalItem }) {
+  const status = goal.planning?.month?.status;
   const {
     attributes,
     listeners,
     setNodeRef,
+    setActivatorNodeRef,
     transform,
+    transition,
     isDragging,
-  } = activeHook;
-
-  /*
-   * Monthly cards need sortable transform.
-   *
-   * Year-source cards must stay in their original
-   * position because DragOverlay renders the moving copy.
-   */
-  const style: React.CSSProperties =
-    source === "month"
-      ? {
-          transform: CSS.Transform.toString(transform),
-          transition: sortable.transition,
-        }
-      : {
-          transform: undefined,
-          transition: undefined,
-        };
+  } = useSortable({
+    id: `month:${goal._id}`,
+    data: { type: "month-goal", goalId: goal._id, source: "month", status },
+  });
 
   return (
     <article
       ref={setNodeRef}
-      style={style}
-      {...attributes}
-      {...listeners}
-      className={`
-        w-full touch-none rounded-xl border border-zinc-800
-        bg-zinc-900 p-3 transition-colors
-        hover:border-zinc-600
-        cursor-grab active:cursor-grabbing
-        ${isDragging ? "opacity-30" : ""}
-        ${goal.completed ? "opacity-70" : ""}
-      `}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+      className={`w-full rounded-xl border border-zinc-800 bg-zinc-900 transition-colors hover:border-zinc-600
+        ${isDragging ? "opacity-30" : goal.completed ? "opacity-70" : ""}`}
     >
-      <CardContent goal={goal} />
+      <div
+        ref={setActivatorNodeRef}
+        {...attributes}
+        {...listeners}
+        className="cursor-grab touch-none rounded-xl p-3 active:cursor-grabbing"
+      >
+        <CardContent goal={goal} />
+      </div>
+
+      {status === "planned" && (
+        <div className="px-3 pb-3">
+          <PlannedDeadline goalId={goal._id} deadline={goal.deadline ?? null} />
+        </div>
+      )}
     </article>
   );
 }

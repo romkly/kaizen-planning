@@ -30,6 +30,7 @@ export async function getYearlyGoals() {
         "category",
         "priorityType",
         "parentGoalId",
+        "deadline",
         "completed",
         "progress",
         "planning",
@@ -37,9 +38,7 @@ export async function getYearlyGoals() {
         "order",
       ].join(" "),
     )
-    .sort({
-      createdAt: 1,
-    })
+    .sort({ createdAt: 1 })
     .lean();
 
   return JSON.parse(JSON.stringify(goals));
