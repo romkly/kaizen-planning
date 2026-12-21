@@ -36,7 +36,7 @@ export function RegisterForm() {
         <input
           name="name"
           type="text"
-          placeholder="Roman"
+          placeholder="Username"
           className="w-full rounded-xl border border-zinc-700 bg-black px-4 py-3 outline-none focus:border-white"
         />
       </div>
