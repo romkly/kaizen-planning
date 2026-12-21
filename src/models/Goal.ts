@@ -4,6 +4,10 @@ import mongoose, {
   type Types,
 } from "mongoose";
 
+import { GOAL_LEVELS } from "@/constants/goals";
+
+export type GoalLevel = (typeof GOAL_LEVELS)[number];
+
 export const GOAL_CATEGORIES = [
   "self-development",
   "business",
@@ -72,6 +76,7 @@ export interface IGoal {
   userId: Types.ObjectId;
 
   title: string;
+  level: GoalLevel;
   description: string;
 
   category: GoalCategory | null;
@@ -180,6 +185,13 @@ const GoalSchema = new mongoose.Schema<IGoal>(
       required: true,
       trim: true,
       maxlength: 360,
+    },
+
+    level: {
+      type: String,
+      enum: GOAL_LEVELS,
+      default: "lifetime",
+      required: true,
     },
 
     description: {

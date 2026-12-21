@@ -46,5 +46,10 @@ export async function getVisionGoals() {
     })
     .lean();
 
-  return JSON.parse(JSON.stringify(goals));
+  // Lean queries do not apply schema defaults to older documents.
+  const items = goals.map((goal) => ({
+    ...goal,
+    level: goal.level ?? "lifetime",
+  }));
+  return JSON.parse(JSON.stringify(items));
 }

@@ -20,18 +20,31 @@ export function GoalCard({ goal }: GoalCardProps) {
   const [title, setTitle] = useState(goal.title);
   const [isPending, startTransition] = useTransition();
 
+  const [error, setError] = useState("");
+
   function handleDelete() {
+    setError("");
     startTransition(async () => {
-      await deleteGoal(goal._id);
-      router.refresh();
+      try {
+        const result = await deleteGoal(goal._id);
+        if (!result.success) {
+          setError(result.error);
+          return;
+        }
+        router.refresh();
+      } catch {
+        setError("Could not delete this goal. Please retry.");
+      }
     });
   }
 
   function handleSave() {
     startTransition(async () => {
+      setError("");
       const result = await updateGoalTitle(goal._id, title);
 
       if (!result.success) {
+        setError(result.error ?? "Could not update the title.");
         setTitle(goal.title);
         setIsEditing(false);
         return;
@@ -45,12 +58,15 @@ export function GoalCard({ goal }: GoalCardProps) {
   return (
     <div
       onDoubleClick={() => setIsEditing(true)}
-      className="group relative flex min-h-28 items-center justify-center rounded-xl border border-zinc-700 bg-zinc-900/80 p-4 text-center text-lg font-semibold shadow-lg"
+      className="group relative flex min-h-28 flex-col items-center justify-center rounded-xl border border-zinc-700 bg-zinc-900/80 p-4 text-center text-lg font-semibold shadow-lg"
     >
       <button
+        type="button"
+        aria-label={`Delete ${goal.title}`}
+        onDoubleClick={(event) => event.stopPropagation()}
         onClick={handleDelete}
         disabled={isPending}
-        className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-md border border-zinc-700 text-sm text-zinc-400 opacity-0 transition hover:border-red-400 hover:text-red-400 group-hover:opacity-100 disabled:opacity-50"
+        className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-md border border-zinc-700 text-sm text-zinc-400 opacity-0 transition hover:border-red-400 hover:text-red-400 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 disabled:opacity-50"
       >
         ×
       </button>
@@ -72,7 +88,12 @@ export function GoalCard({ goal }: GoalCardProps) {
           className="w-full bg-transparent px-2 text-center outline-none"
         />
       ) : (
-        <span className="px-5">{goal.title}</span>
+        <span className="max-w-full break-words px-5">{goal.title}</span>
+      )}
+      {error && (
+        <p role="alert" className="mt-2 text-sm font-normal text-red-400">
+          {error}
+        </p>
       )}
     </div>
   );

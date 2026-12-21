@@ -23,8 +23,11 @@ export function VisionBoardDropZone({
     },
   });
 
+  // A missing or filtered-out parent must not hide its entire branch.
+  // Keep the stored link intact so it can be restored or reassigned.
+  const visibleIds = new Set(goals.map((goal) => goal._id));
   const rootGoals = goals.filter(
-    (goal) => goal.parentGoalId === null,
+    (goal) => !goal.parentGoalId || !visibleIds.has(goal.parentGoalId),
   );
 
   return (

@@ -4,6 +4,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/auth";
 import { connectToDatabase } from "@/lib/mongodb";
 import { Goal } from "@/models/Goal";
+import { changeGoalTree } from "@/server/planning/change-goal-tree";
 import { createGoalSchema } from "@/validators/goal";
 
 export async function createGoal(input: unknown) {
@@ -40,25 +41,7 @@ export async function createGoal(input: unknown) {
 }
 
 export async function deleteGoal(goalId: string) {
-  const session = await getServerSession(authOptions);
-
-  if (!session?.user?.id) {
-    return {
-      success: false,
-      error: "Unauthorized",
-    };
-  }
-
-  await connectToDatabase();
-
-  await Goal.findOneAndDelete({
-    _id: goalId,
-    userId: session.user.id,
-  });
-
-  return {
-    success: true,
-  };
+  return changeGoalTree({ type: "delete", goalId });
 }
 
 export async function updateGoalTitle(goalId: string, title: string) {

@@ -50,19 +50,6 @@ const updateGoalSchema = z
     priorityType: z.enum(GOAL_PRIORITY_TYPES).nullable().optional(),
 
     level: z.enum(GOAL_LEVELS).optional(),
-
-    parentGoalId: z.string().nullable().optional(),
-
-    completed: z.boolean().optional(),
-
-    placement: z
-      .object({
-        visionBoard: z.boolean().optional(),
-        yearlyKanban: z.boolean().optional(),
-        monthlyKanban: z.boolean().optional(),
-        dailyKanban: z.boolean().optional(),
-      })
-      .optional(),
   })
   .strict();
 
@@ -96,18 +83,6 @@ export async function updateGoal(
       error:
         validated.error.issues[0]?.message ??
         "Invalid goal update",
-    };
-  }
-
-  if (
-    validated.data.parentGoalId &&
-    !mongoose.Types.ObjectId.isValid(
-      validated.data.parentGoalId,
-    )
-  ) {
-    return {
-      success: false as const,
-      error: "Invalid parent goal ID",
     };
   }
 
@@ -157,26 +132,6 @@ export async function updateGoal(
 
   if (validated.data.level !== undefined) {
     updateData.level = validated.data.level;
-  }
-
-  if (validated.data.parentGoalId !== undefined) {
-    updateData.parentGoalId =
-      validated.data.parentGoalId;
-  }
-
-  if (validated.data.completed !== undefined) {
-    updateData.completed = validated.data.completed;
-    updateData.completedAt = validated.data.completed
-      ? new Date()
-      : null;
-  }
-
-  if (validated.data.placement) {
-    for (const [key, value] of Object.entries(
-      validated.data.placement,
-    )) {
-      updateData[`placement.${key}`] = value;
-    }
   }
 
   if (Object.keys(updateData).length === 0) {
