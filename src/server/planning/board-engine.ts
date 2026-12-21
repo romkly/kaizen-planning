@@ -10,7 +10,12 @@ export type MonthMove = MonthlyPlanning & { goalId: string };
 export type Command =
   | { board: "year"; moves: YearMove[] }
   | { board: "month"; moves: MonthMove[] }
-  | { board: "progress"; ids: string[]; descendants: boolean };
+  | {
+      board: "progress";
+      ids: string[];
+      descendants: boolean;
+      previousParentId?: string | null;
+    };
 
 export interface Row {
   id: string;
@@ -203,6 +208,12 @@ export function planChanges(rows: Row[], command: Command, now = new Date()) {
         );
       }
       setCompletion(row, done, done ? 100 : Math.min(99, Math.round(average)));
+    } else if (
+      command.board === "progress" &&
+      row.id === command.previousParentId
+    ) {
+      // Its last child left. The old completion was derived from that child.
+      setCompletion(row, false, 0);
     } else {
       setCompletion(row, row.completed, row.completed ? 100 : 0);
     }
