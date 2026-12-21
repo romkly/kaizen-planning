@@ -103,7 +103,7 @@ export async function updateVisionGoal(
       : null;
 
   goal.placement.visionBoard = input.isOnVisionBoard;
-  goal.parentGoalId = newParentGoalId;
+  goal.parentGoalId = newParentGoalId ? new mongoose.Types.ObjectId(newParentGoalId) : null;
 
   await goal.save();
 
