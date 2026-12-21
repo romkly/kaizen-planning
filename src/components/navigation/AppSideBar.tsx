@@ -10,12 +10,12 @@ import {
   FolderKanban,
   ListChecks,
   Menu,
-  Moon,
   Sparkles,
   Target,
   X,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { LogoutButton } from "@/components/auth/LogoutButton";
+import { useState } from "react";
 
 import {
   canAccessStep,
@@ -99,15 +99,18 @@ export function AppSidebar({
 }: AppSidebarProps) {
   const pathname = usePathname();
 
-  const [collapsed, setCollapsed] =
+  const [desktopCollapsed, setCollapsed] =
     useState(false);
 
   const [mobileOpen, setMobileOpen] =
     useState(false);
 
-  useEffect(() => {
+  const collapsed = desktopCollapsed && !mobileOpen;
+  const [lastPath, setLastPath] = useState(pathname);
+  if (pathname !== lastPath) {
+    setLastPath(pathname);
     setMobileOpen(false);
-  }, [pathname]);
+  }
 
   /*
    * Only show the steps that the user has already
@@ -154,6 +157,9 @@ export function AppSidebar({
     return (
       <Link
         key={item.href}
+        aria-label={item.label}
+        aria-current={active ? "page" : undefined}
+        onClick={() => setMobileOpen(false)}
         href={item.href}
         title={
           collapsed
@@ -204,7 +210,7 @@ export function AppSidebar({
       >
         {!collapsed ? (
           <Link
-            href="/brainstorm"
+            href="/brainstorm" onClick={() => setMobileOpen(false)}
             className="flex min-w-0 items-center gap-3"
           >
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-zinc-950">
@@ -223,7 +229,7 @@ export function AppSidebar({
           </Link>
         ) : (
           <Link
-            href="/brainstorm"
+            href="/brainstorm" onClick={() => setMobileOpen(false)}
             title="Kaizen"
             className="flex h-10 w-10 items-center justify-center rounded-xl bg-zinc-100 text-zinc-950"
           >
@@ -320,15 +326,7 @@ export function AppSidebar({
           )}
         </button>
 
-        {!collapsed ? (
-          <div className="mt-2 flex items-center gap-3 rounded-xl px-3 py-2 text-xs text-zinc-600">
-            <Moon className="h-4 w-4" />
-
-            <span>
-              Keep improving
-            </span>
-          </div>
-        ) : null}
+        <LogoutButton collapsed={collapsed} />
       </footer>
     </>
   );
@@ -374,10 +372,10 @@ export function AppSidebar({
           ${
             mobileOpen
               ? "translate-x-0"
-              : "-translate-x-full"
+              : "invisible -translate-x-full"
           }
 
-          lg:translate-x-0
+          lg:visible lg:translate-x-0
         `}
       >
         {sidebarContent}
@@ -385,7 +383,7 @@ export function AppSidebar({
 
       <div
         className={`
-          hidden transition-[width]
+          hidden shrink-0 transition-[width]
           duration-200 lg:block
 
           ${

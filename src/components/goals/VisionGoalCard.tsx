@@ -4,7 +4,7 @@ import {
   useDraggable,
   useDroppable,
 } from "@dnd-kit/core";
-import { CSS } from "@dnd-kit/utilities";
+import { useCombinedRefs } from "@dnd-kit/utilities";
 
 export type VisionGoal = {
   _id: string;
@@ -49,7 +49,6 @@ export function VisionGoalCard({
     attributes,
     listeners,
     setNodeRef: setDraggableRef,
-    transform,
     isDragging,
   } = useDraggable({
     id: goal._id,
@@ -70,16 +69,9 @@ export function VisionGoalCard({
     },
   });
 
-  const setNodeRef = (
-    node: HTMLDivElement | null,
-  ) => {
-    setDraggableRef(node);
-    setDroppableRef(node);
-  };
-
-  const style = {
-    transform: CSS.Translate.toString(transform),
-  };
+  // Keep the drop target in place. Only DragOverlay follows the pointer.
+  const setNodeRef = useCombinedRefs(setDraggableRef, setDroppableRef);
+  const showTarget = isOver && !isDragging;
 
   const progress = Math.min(
     100,
@@ -90,19 +82,17 @@ export function VisionGoalCard({
     <div className="relative">
       <article
         ref={setNodeRef}
-        style={style}
         {...attributes}
         {...listeners}
         className={`
           group relative overflow-hidden rounded-2xl border
-          bg-zinc-950 p-4 transition active:cursor-grabbing
+          bg-zinc-950 cursor-grab p-4 transition-colors active:cursor-grabbing
           ${
-            isOver
+            showTarget
               ? "border-white bg-zinc-900"
               : "border-zinc-800 hover:border-zinc-600"
           }
-          ${isDragging ? "z-50 opacity-40" : ""}
-          ${goal.completed ? "opacity-70" : ""}
+          ${isDragging ? "opacity-40" : goal.completed ? "opacity-70" : ""}
         `}
       >
         <div
@@ -122,7 +112,7 @@ export function VisionGoalCard({
                 event.stopPropagation();
                 onToggle();
               }}
-              className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-zinc-700 text-sm text-zinc-400 transition hover:border-white hover:text-white"
+              className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-zinc-700 text-sm text-zinc-400 transition-colors hover:border-white hover:text-white"
               aria-label={
                 isExpanded
                   ? "Collapse subgoals"
@@ -250,7 +240,7 @@ export function VisionGoalCard({
           </div>
         </div>
 
-        {isOver && (
+        {showTarget && (
           <div className="pointer-events-none absolute inset-x-4 bottom-2 text-center text-xs text-zinc-400">
             Make this a subgoal
           </div>
@@ -258,7 +248,7 @@ export function VisionGoalCard({
       </article>
 
       {hasChildren && isExpanded && (
-        <div className="ml-6 mt-3 space-y-3 border-l border-zinc-800 pl-5">
+        <div className="mt-3 space-y-3 border-l border-zinc-800 pl-2 sm:pl-4">
           {children}
         </div>
       )}

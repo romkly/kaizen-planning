@@ -12,14 +12,14 @@ type GoalGridProps = {
 export function GoalGrid({ goals }: GoalGridProps) {
   if (goals.length === 0) {
     return (
-      <div className="mt-10 rounded-2xl border border-dashed border-zinc-800 p-16 text-center text-zinc-500">
+      <div className="rounded-2xl border border-dashed border-zinc-800 px-5 py-12 text-center text-zinc-500">
         No goals yet. Start dumping ideas.
       </div>
     );
   }
 
   return (
-    <div className="mt-10 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+    <div className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
       {goals.map((goal) => (
         <GoalCard key={goal._id} goal={goal} />
       ))}

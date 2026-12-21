@@ -1,7 +1,10 @@
 "use client";
 
 import {
+  type CollisionDetection,
   DndContext,
+  pointerWithin,
+  rectIntersection,
   type DragEndEvent,
   DragOverlay,
   type DragStartEvent,
@@ -24,6 +27,14 @@ import { VisionQueue } from "@/components/goals/VisionQueue";
 import { updateVisionGoal } from "@/server/actions/vision-actions";
 import { setGoalCompleted } from "@/server/actions/goal-completion-actions";
 
+// A goal and the board beneath it can both contain the pointer.
+const visionCollision: CollisionDetection = (args) => {
+  if (!args.pointerCoordinates) return rectIntersection(args);
+  const hits = pointerWithin(args);
+  const card = hits.find((hit) => String(hit.id).startsWith("goal-drop-"));
+  return card ? [card] : hits;
+};
+
 type VisionBoardProps = {
   initialGoals: VisionGoal[];
 };
@@ -31,8 +42,6 @@ type VisionBoardProps = {
 export function VisionBoard({
   initialGoals,
 }: VisionBoardProps) {
-  const [isMounted, setIsMounted] =
-    useState(false);
   const [goals, setGoals] =
     useState(initialGoals);
   const [activeGoal, setActiveGoal] =
@@ -43,10 +52,6 @@ export function VisionBoard({
   const [isPending, startTransition] =
     useTransition();
   const router = useRouter();
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
 
   useEffect(() => {
     setGoals(initialGoals);
@@ -220,14 +225,6 @@ export function VisionBoard({
     });
   }
 
-  if (!isMounted) {
-    return (
-      <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-10 text-center text-zinc-500">
-        Loading Vision Board...
-      </div>
-    );
-  }
-
   const queueGoals = goals.filter(
     (goal) =>
       !goal.placement.visionBoard,
@@ -240,7 +237,9 @@ export function VisionBoard({
   return (
     <>
       <DndContext
+        id="kaizen-vision"
         sensors={sensors}
+        collisionDetection={visionCollision}
         onDragStart={handleDragStart}
         onDragCancel={handleDragCancel}
         onDragEnd={handleDragEnd}
@@ -265,9 +264,9 @@ export function VisionBoard({
           onToggleCompleted={handleToggleCompleted}
         />
 
-        <DragOverlay>
+        <DragOverlay dropAnimation={null} style={{ pointerEvents: "none" }}>
           {activeGoal ? (
-            <article className="max-w-sm rounded-xl border border-white bg-zinc-900 px-4 py-3 shadow-2xl">
+            <article className="max-w-sm select-none rounded-xl border border-white bg-zinc-900 px-4 py-3 shadow-2xl">
               <p className="font-semibold text-white">
                 {activeGoal.icon || "🎯"}{" "}
                 {activeGoal.title}

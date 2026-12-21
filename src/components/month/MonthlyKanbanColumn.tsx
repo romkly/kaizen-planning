@@ -42,7 +42,7 @@ export function MonthlyKanbanColumn({
     <section
       ref={setNodeRef}
       className={`
-        min-h-[520px] rounded-2xl border p-4 transition
+        rounded-2xl border p-3 transition 2xl:p-4
         ${
           isOver
             ? "border-zinc-400 bg-zinc-900/80"
@@ -61,7 +61,7 @@ export function MonthlyKanbanColumn({
           </span>
         </div>
 
-        <p className="mt-1 text-xs leading-5 text-zinc-500">
+        <p className="mt-1 min-h-10 text-xs leading-5 text-zinc-400">
           {description}
         </p>
       </header>
@@ -88,7 +88,7 @@ export function MonthlyKanbanColumn({
                 ${
                   isOver
                     ? "border-zinc-500 text-zinc-300"
-                    : "border-zinc-800 text-zinc-600"
+                    : "border-zinc-800 text-zinc-400"
                 }
               `}
             >

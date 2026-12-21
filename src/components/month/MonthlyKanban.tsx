@@ -1,7 +1,9 @@
 "use client";
 
+import { KanbanGrid } from "@/components/planning/KanbanGrid";
+import { kanbanCollision } from "@/components/planning/kanban-collision";
+
 import {
-  closestCenter,
   DndContext,
   DragEndEvent,
   DragOverlay,
@@ -125,12 +127,6 @@ export function MonthlyKanban({
       },
     }),
   );
-
-  const [isMounted, setIsMounted] = useState(false);
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
 
   useEffect(() => {
     setGoals(initialGoals);
@@ -641,18 +637,11 @@ export function MonthlyKanban({
     });
   }
 
-  if (!isMounted) {
-    return (
-      <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-10 text-center text-zinc-500">
-        Loading monthly planner...
-      </div>
-    );
-  }
-
   return (
     <DndContext
+      id="kaizen-month"
       sensors={sensors}
-      collisionDetection={closestCenter}
+      collisionDetection={kanbanCollision}
       onDragStart={(event) => {
         const goalId =
           event.active.data.current?.goalId;
@@ -666,7 +655,7 @@ export function MonthlyKanban({
       }}
       onDragEnd={handleDragEnd}
     >
-      <div className="space-y-6">
+      <div className="flex min-w-0 flex-1 flex-col gap-5">
         <header className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
           <div>
             
@@ -738,41 +727,39 @@ export function MonthlyKanban({
           </div>
         ) : null}
 
-        <div className="grid gap-6 xl:grid-cols-[280px_minmax(0,1fr)]">
+        <KanbanGrid>
           <MonthlyYearSource
             goals={yearlyGoals}
             selectedYear={selectedYear}
             selectedMonth={selectedMonth}
           />
 
-          <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-5">
-            {columns.map((column) => (
-              <MonthlyKanbanColumn
-                key={column.status}
-                status={column.status}
-                title={column.title}
-                description={column.description}
-                goals={monthlyGoals
-                  .filter(
-                    (goal) =>
-                      goal.planning?.month
-                        ?.status ===
-                      column.status,
-                  )
-                  .sort(
-                    (
-                      firstGoal,
-                      secondGoal,
-                    ) =>
-                      (firstGoal.planning
-                        ?.month?.order ?? 0) -
-                      (secondGoal.planning
-                        ?.month?.order ?? 0),
-                  )}
-              />
-            ))}
-          </div>
-        </div>
+          {columns.map((column) => (
+            <MonthlyKanbanColumn
+              key={column.status}
+              status={column.status}
+              title={column.title}
+              description={column.description}
+              goals={monthlyGoals
+                .filter(
+                  (goal) =>
+                    goal.planning?.month
+                      ?.status ===
+                    column.status,
+                )
+                .sort(
+                  (
+                    firstGoal,
+                    secondGoal,
+                  ) =>
+                    (firstGoal.planning
+                      ?.month?.order ?? 0) -
+                    (secondGoal.planning
+                      ?.month?.order ?? 0),
+                )}
+            />
+          ))}
+        </KanbanGrid>
       </div>
 
       <DragOverlay dropAnimation={null}>

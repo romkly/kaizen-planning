@@ -34,7 +34,7 @@ export function VisionBoardDropZone({
     <section
       ref={setNodeRef}
       className={`
-        mt-6 min-h-[600px] rounded-2xl border p-5 transition
+        flex flex-1 flex-col rounded-2xl border p-4 transition
         ${
           isOver
             ? "border-white bg-zinc-900"
@@ -42,14 +42,14 @@ export function VisionBoardDropZone({
         }
       `}
     >
-      <header className="mb-6 border-b border-zinc-800 pb-5">
+      <header className="mb-3 border-b border-zinc-800 pb-3">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <h2 className="text-2xl font-bold text-white">
+            <h2 className="text-xl font-bold text-white">
               Your Life Vision
             </h2>
 
-            <p className="mt-2 text-sm text-zinc-500">
+            <p className="mt-1 text-sm text-zinc-400">
               Drop onto the board for a top-level goal,
               or onto another goal to create a subgoal.
             </p>
@@ -74,13 +74,13 @@ export function VisionBoardDropZone({
           ))}
         </div>
       ) : (
-        <div className="flex min-h-[450px] items-center justify-center rounded-2xl border border-dashed border-zinc-800 p-10 text-center">
+        <div className="flex min-h-32 flex-1 items-center justify-center rounded-2xl border border-dashed border-zinc-800 p-4 text-center">
           <div>
             <p className="text-lg font-semibold text-zinc-400">
               Your Vision Board is empty
             </p>
 
-            <p className="mt-2 max-w-md text-sm leading-6 text-zinc-600">
+            <p className="mt-2 max-w-md text-sm leading-6 text-zinc-400">
               Drag a prioritized goal from the queue
               and drop it anywhere in this area.
             </p>

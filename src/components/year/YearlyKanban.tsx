@@ -1,7 +1,9 @@
 "use client";
 
+import { KanbanGrid } from "@/components/planning/KanbanGrid";
+import { kanbanCollision } from "@/components/planning/kanban-collision";
+
 import {
-  closestCenter,
   DndContext,
   DragEndEvent,
   DragOverlay,
@@ -609,8 +611,9 @@ export function YearlyKanban({
 
   return (
     <DndContext
+      id="kaizen-year"
       sensors={sensors}
-      collisionDetection={closestCenter}
+      collisionDetection={kanbanCollision}
       onDragStart={(event) => {
         const goalId =
           event.active.data.current?.goalId;
@@ -624,7 +627,7 @@ export function YearlyKanban({
       }}
       onDragEnd={handleDragEnd}
     >
-      <div className="space-y-6">
+      <div className="flex min-w-0 flex-1 flex-col gap-5">
         <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h1 className="mt-1 text-3xl font-bold tracking-tight text-zinc-100">
@@ -666,40 +669,38 @@ export function YearlyKanban({
           </div>
         ) : null}
 
-        <div className="grid gap-6 xl:grid-cols-[280px_minmax(0,1fr)]">
+        <KanbanGrid>
           <YearVisionSource
             goals={visionGoals}
             selectedYear={selectedYear}
           />
 
-          <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-4">
-            {columns.map((column) => (
-              <YearlyKanbanColumn
-                key={column.status}
-                status={column.status}
-                title={column.title}
-                description={column.description}
-                goals={yearlyGoals
-                  .filter(
-                    (goal) =>
-                      goal.planning?.year
-                        ?.status ===
-                      column.status,
-                  )
-                  .sort(
-                    (
-                      firstGoal,
-                      secondGoal,
-                    ) =>
-                      (firstGoal.planning
-                        ?.year?.order ?? 0) -
-                      (secondGoal.planning
-                        ?.year?.order ?? 0),
-                  )}
-              />
-            ))}
-          </div>
-        </div>
+          {columns.map((column) => (
+            <YearlyKanbanColumn
+              key={column.status}
+              status={column.status}
+              title={column.title}
+              description={column.description}
+              goals={yearlyGoals
+                .filter(
+                  (goal) =>
+                    goal.planning?.year
+                      ?.status ===
+                    column.status,
+                )
+                .sort(
+                  (
+                    firstGoal,
+                    secondGoal,
+                  ) =>
+                    (firstGoal.planning
+                      ?.year?.order ?? 0) -
+                    (secondGoal.planning
+                      ?.year?.order ?? 0),
+                )}
+            />
+          ))}
+        </KanbanGrid>
       </div>
 
       <DragOverlay>

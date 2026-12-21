@@ -1,7 +1,8 @@
 "use client";
 
-import { useDraggable, useDroppable } from "@dnd-kit/core";
-import { CSS } from "@dnd-kit/utilities";
+import { GoalQueue } from "./GoalQueue";
+
+import { useDraggable } from "@dnd-kit/core";
 
 import type { VisionGoal } from "@/components/goals/VisionGoalCard";
 
@@ -14,7 +15,6 @@ function QueueGoalCard({ goal }: { goal: VisionGoal }) {
     attributes,
     listeners,
     setNodeRef,
-    transform,
     isDragging,
   } = useDraggable({
     id: goal._id,
@@ -24,21 +24,16 @@ function QueueGoalCard({ goal }: { goal: VisionGoal }) {
     },
   });
 
-  const style = {
-    transform: CSS.Translate.toString(transform),
-  };
-
   return (
     <article
       ref={setNodeRef}
-      style={style}
       {...attributes}
       {...listeners}
       className={`
         cursor-grab touch-none rounded-xl border border-zinc-700
-        bg-zinc-900 px-4 py-3 transition hover:border-zinc-500
+        bg-zinc-900 px-4 py-3 transition-colors hover:border-zinc-500
         active:cursor-grabbing
-        ${isDragging ? "z-50 opacity-40" : ""}
+        ${isDragging ? "opacity-40" : ""}
       `}
     >
       <div className="flex items-center justify-between gap-3">
@@ -59,53 +54,17 @@ function QueueGoalCard({ goal }: { goal: VisionGoal }) {
 }
 
 export function VisionQueue({ goals }: VisionQueueProps) {
-  const { isOver, setNodeRef } = useDroppable({
-    id: "vision-queue",
-    data: {
-      type: "vision-queue",
-    },
-  });
-
   return (
-    <section
-      ref={setNodeRef}
-      className={`
-        rounded-2xl border p-5 transition
-        ${
-          isOver
-            ? "border-white bg-zinc-900"
-            : "border-zinc-800 bg-zinc-950"
-        }
-      `}
+    <GoalQueue
+      id="vision-queue"
+      title="Goal queue"
+      hint="Drag goals onto your Vision Board."
+      empty="Every prioritized goal is on the Vision Board. Drop a goal here to remove it from the board."
+      count={goals.length}
     >
-      <header className="mb-5 flex items-start justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-bold text-white">
-            Goal queue
-          </h2>
-
-          <p className="mt-1 text-sm text-zinc-500">
-            Drag goals onto your Vision Board.
-          </p>
-        </div>
-
-        <span className="rounded-full border border-zinc-700 px-3 py-1 text-sm text-zinc-400">
-          {goals.length}
-        </span>
-      </header>
-
-      {goals.length > 0 ? (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {goals.map((goal) => (
-            <QueueGoalCard key={goal._id} goal={goal} />
-          ))}
-        </div>
-      ) : (
-        <div className="rounded-xl border border-dashed border-zinc-800 px-5 py-10 text-center text-sm text-zinc-600">
-          Every prioritized goal is currently on the Vision Board.
-          Drop a goal here to remove it from the board.
-        </div>
-      )}
-    </section>
+      {goals.map((goal) => (
+        <QueueGoalCard key={goal._id} goal={goal} />
+      ))}
+    </GoalQueue>
   );
 }

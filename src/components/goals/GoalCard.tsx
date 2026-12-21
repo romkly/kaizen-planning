@@ -58,7 +58,7 @@ export function GoalCard({ goal }: GoalCardProps) {
   return (
     <div
       onDoubleClick={() => setIsEditing(true)}
-      className="group relative flex min-h-28 flex-col items-center justify-center rounded-xl border border-zinc-700 bg-zinc-900/80 p-4 text-center text-lg font-semibold shadow-lg"
+      className="group relative flex min-h-24 min-w-0 flex-col items-center justify-center rounded-xl border border-zinc-700 bg-zinc-900/80 p-2 text-center text-sm sm:p-3 sm:text-base font-semibold shadow-lg"
     >
       <button
         type="button"
@@ -88,7 +88,7 @@ export function GoalCard({ goal }: GoalCardProps) {
           className="w-full bg-transparent px-2 text-center outline-none"
         />
       ) : (
-        <span className="max-w-full break-words px-5">{goal.title}</span>
+        <span className="max-w-full px-7">{goal.title}</span>
       )}
       {error && (
         <p role="alert" className="mt-2 text-sm font-normal text-red-400">

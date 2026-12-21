@@ -38,7 +38,7 @@ export function MonthlyYearSource({
     <aside
       ref={setNodeRef}
       className={`
-        rounded-2xl border p-4 transition
+        rounded-2xl border p-3 transition 2xl:p-4
         ${
           isOver
             ? "border-red-400/70 bg-red-950/20"
@@ -51,7 +51,7 @@ export function MonthlyYearSource({
           Yearly goals
         </h2>
 
-        <p className="mt-1 text-xs leading-5 text-zinc-500">
+        <p className="mt-1 text-xs leading-5 text-zinc-400">
           Drag a yearly goal into this month. Drop a monthly
           goal back here to remove it from the selected month.
         </p>
@@ -67,7 +67,7 @@ export function MonthlyYearSource({
         ))}
 
         {availableGoals.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-zinc-800 px-4 py-10 text-center text-xs text-zinc-600">
+          <div className="rounded-xl border border-dashed border-zinc-800 px-4 py-10 text-center text-xs text-zinc-400">
             All yearly goals are already scheduled for this
             month.
           </div>

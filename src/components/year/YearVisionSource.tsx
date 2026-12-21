@@ -31,7 +31,7 @@ export function YearVisionSource({
     <aside
       ref={setNodeRef}
       className={`
-        rounded-2xl border p-4 transition
+        rounded-2xl border p-3 transition 2xl:p-4
         ${
           isOver
             ? "border-red-400/70 bg-red-950/20"
@@ -44,7 +44,7 @@ export function YearVisionSource({
           Vision goals
         </h2>
 
-        <p className="mt-1 text-xs leading-5 text-zinc-500">
+        <p className="mt-1 text-xs leading-5 text-zinc-400">
           Drag a goal into the {selectedYear} plan. Drop a
           scheduled goal back here to remove it.
         </p>
@@ -60,7 +60,7 @@ export function YearVisionSource({
         ))}
 
         {availableGoals.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-zinc-800 px-4 py-10 text-center text-xs text-zinc-600">
+          <div className="rounded-xl border border-dashed border-zinc-800 px-4 py-10 text-center text-xs text-zinc-400">
             All available Vision goals are already scheduled
             for {selectedYear}.
           </div>

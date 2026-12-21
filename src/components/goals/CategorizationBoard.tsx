@@ -9,7 +9,7 @@ import {
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
 import { CategoryColumn } from "@/components/goals/CatgeoryColumn";
@@ -81,12 +81,6 @@ export function CategorizationBoard({
   const [error, setError] = useState("");
   const [isPending, startTransition] = useTransition();
 
-  const [isMounted, setIsMounted] = useState(false);
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
-
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: {
@@ -157,17 +151,10 @@ export function CategorizationBoard({
     (goal) => goal.category === null,
   );
 
-  if (!isMounted) {
-    return (
-      <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-10 text-center text-zinc-500">
-        Loading categorization board...
-      </div>
-    );
-  }
-
   return (
-    <div>
+    <div className="@container flex flex-1 flex-col gap-4">
       <DndContext
+        id="kaizen-category"
         sensors={sensors}
         onDragStart={handleDragStart}
         onDragCancel={handleDragCancel}
@@ -187,7 +174,7 @@ export function CategorizationBoard({
           </p>
         )}
 
-        <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+        <div className="grid flex-1 gap-3 @md:grid-cols-2 @min-[55rem]:grid-cols-5 @min-[55rem]:grid-rows-[auto_1fr]">
           {categoryDefinitions.map((category) => (
             <CategoryColumn
               key={category.id}

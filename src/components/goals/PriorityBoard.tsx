@@ -11,7 +11,6 @@ import {
 } from "@dnd-kit/core";
 import { useRouter } from "next/navigation";
 import {
-  useEffect,
   useState,
   useTransition,
 } from "react";
@@ -38,15 +37,10 @@ export function PriorityBoard({
 }: PriorityBoardProps) {
   const router = useRouter();
 
-  const [isMounted, setIsMounted] = useState(false);
   const [goals, setGoals] = useState(initialGoals);
   const [activeGoal, setActiveGoal] = useState<Goal | null>(null);
   const [error, setError] = useState("");
   const [isPending, startTransition] = useTransition();
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -122,14 +116,6 @@ export function PriorityBoard({
     });
   }
 
-  if (!isMounted) {
-    return (
-      <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-10 text-center text-zinc-500">
-        Loading priority board...
-      </div>
-    );
-  }
-
   const unassignedGoals = goals.filter(
     (goal) => goal.priorityType === null,
   );
@@ -144,6 +130,7 @@ export function PriorityBoard({
 
   return (
     <DndContext
+      id="kaizen-priority"
       sensors={sensors}
       onDragStart={handleDragStart}
       onDragCancel={handleDragCancel}
@@ -163,7 +150,7 @@ export function PriorityBoard({
         </p>
       )}
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+      <div className="grid flex-1 gap-4 md:grid-cols-2 md:grid-rows-[auto_1fr]">
         <PriorityColumn
           id="must"
           title="Must"
