@@ -7,7 +7,7 @@ export default async function VisionPage() {
   const goals = await getVisionGoals();
 
   return (
-    <PlannerStep step="vision">
+    <PlannerStep step="vision" goals={goals}>
       <VisionBoard initialGoals={goals} />
     </PlannerStep>
   );

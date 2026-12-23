@@ -13,15 +13,21 @@ import {
 } from "@/lib/onboarding";
 
 // Share a single lookup between the layout and the page within this render.
-const getPlannerUser = cache(async () => {
+export const getPlannerUser = cache(async () => {
   const session = await getServerSession(authOptions);
   const userId = session?.user?.id;
   if (!userId) redirect("/login");
 
   await connectToDatabase();
   const user = await User.findById(userId)
-    .select("onboardingStep onboardingCompleted")
-    .lean<{ onboardingStep?: OnboardingStep; onboardingCompleted?: boolean }>();
+    .select("onboardingStep onboardingCompleted name email createdAt")
+    .lean<{
+      onboardingStep?: OnboardingStep;
+      onboardingCompleted?: boolean;
+      name?: string | null;
+      email: string;
+      createdAt?: Date;
+    }>();
   if (!user) redirect("/login");
 
   // Legacy accounts predate the step field. Vision unlocks both planning boards.
@@ -32,7 +38,13 @@ const getPlannerUser = cache(async () => {
       : ONBOARDING_STEPS.includes(stored)
         ? stored
         : "brainstorm";
-  return { userId, step };
+  return {
+    userId,
+    step,
+    name: user.name?.trim() ?? "",
+    email: user.email,
+    createdAt: user.createdAt,
+  };
 });
 
 export async function getOnboardingStep() {

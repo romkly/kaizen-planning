@@ -7,7 +7,7 @@ export default async function CategorizePage() {
   const goals = await getCategorizationGoals();
 
   return (
-    <PlannerStep step="categorize">
+    <PlannerStep step="categorize" goals={goals}>
       <CategorizationBoard initialGoals={goals} />
     </PlannerStep>
   );

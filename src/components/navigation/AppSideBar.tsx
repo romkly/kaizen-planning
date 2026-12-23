@@ -13,6 +13,7 @@ import {
   Menu,
   Sparkles,
   Target,
+  UserRound,
   X,
 } from "lucide-react";
 import { LogoutButton } from "@/components/auth/LogoutButton";
@@ -34,6 +35,7 @@ type NavigationItem = {
 
 type AppSidebarProps = {
   onboardingStep: OnboardingStep;
+  displayName: string;
 };
 
 const navigationItems: NavigationItem[] = [
@@ -98,8 +100,9 @@ function isCurrentRoute(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function AppSidebar({ onboardingStep }: AppSidebarProps) {
+export function AppSidebar({ onboardingStep, displayName }: AppSidebarProps) {
   const pathname = usePathname();
+  const onProfile = isCurrentRoute(pathname, "/profile");
 
   const [desktopCollapsed, setCollapsed] = useState(false);
 
@@ -277,6 +280,32 @@ export function AppSidebar({ onboardingStep }: AppSidebarProps) {
           )}
         </button>
 
+        <Link
+          href="/profile"
+          aria-label="Profile"
+          title={collapsed ? "Profile" : undefined}
+          aria-current={onProfile ? "page" : undefined}
+          onClick={() => setMobileOpen(false)}
+          className={`flex min-h-11 items-center rounded-xl border px-3 py-2 text-sm font-medium transition
+            ${collapsed ? "justify-center" : "gap-3"}
+            ${
+              onProfile
+                ? "border-zinc-700 bg-zinc-800 text-white"
+                : "border-transparent text-zinc-400 hover:bg-zinc-900 hover:text-zinc-100"
+            }`}
+        >
+          <NavigationIcon icon={UserRound} />
+          {!collapsed && (
+            <span className="min-w-0">
+              Profile
+              {displayName && (
+                <span className="block truncate text-xs font-normal text-zinc-400">
+                  {displayName}
+                </span>
+              )}
+            </span>
+          )}
+        </Link>
         <LogoutButton collapsed={collapsed} />
       </footer>
     </>

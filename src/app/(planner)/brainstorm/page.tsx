@@ -7,7 +7,7 @@ export default async function BrainstormPage() {
   const goals = await getBrainstormGoals();
 
   return (
-    <PlannerStep step="brainstorm">
+    <PlannerStep step="brainstorm" goals={goals}>
       <BrainstormGoalForm />
       <GoalGrid goals={goals} />
     </PlannerStep>

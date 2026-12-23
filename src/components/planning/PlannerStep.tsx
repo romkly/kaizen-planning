@@ -1,12 +1,18 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { canAccessStep } from "@/lib/onboarding";
+import {
+  onboardingRequirement,
+  type SetupGoal,
+} from "@/lib/onboarding-requirements";
 import { getOnboardingStep } from "@/server/actions/get-onboarding-step";
 import { ContinueButton } from "./ContinueButton";
 import { advanceOnboarding } from "@/server/actions/onboarding-actions";
 
 const steps = {
   brainstorm: {
+    hint: "Add at least one goal to continue.",
     title: "Life Goals Brainstorm",
     description:
       "Write down all your wishes and goals until you run out of ideas.",
@@ -16,6 +22,7 @@ const steps = {
     next: "/categorize",
   },
   categorize: {
+    hint: "Assign a category to at least one goal.",
     title: "Categorize Your Goals",
     description:
       "Organize your goals by area of life. You can move them between categories at any time.",
@@ -25,6 +32,7 @@ const steps = {
     next: "/priorities",
   },
   priorities: {
+    hint: "Move at least one goal to Must or Want.",
     title: "Musts and Wants",
     description:
       "Separate essential commitments from goals that are desirable but optional.",
@@ -34,6 +42,7 @@ const steps = {
     next: "/vision",
   },
   vision: {
+    hint: "Drag at least one goal onto your Vision Board.",
     title: "Vision Board",
     description:
       "Map your long-term goals and connect them to the subgoals that support them.",
@@ -44,13 +53,25 @@ const steps = {
   },
 };
 
-type Props = { step: keyof typeof steps; children: ReactNode };
+type Props = {
+  step: keyof typeof steps;
+  goals: readonly SetupGoal[];
+  children: ReactNode;
+};
 
-export async function PlannerStep({ step, children }: Props) {
+export async function PlannerStep({ step, goals, children }: Props) {
   const { title, description, width, back, number, next } = steps[step];
-  const unlocked = (await getOnboardingStep()) !== step;
+  const current = await getOnboardingStep();
+  const unlocked = current !== step;
+  const blocked =
+    !canAccessStep(current, "year") &&
+    !goals.some(onboardingRequirement(step).matches);
+  const hint =
+    goals.length || !back
+      ? steps[step].hint
+      : "Go back to finish the previous step first.";
   const buttonStyle =
-    "rounded-lg border border-zinc-700 px-5 py-3 transition hover:bg-white hover:text-black disabled:opacity-60";
+    "rounded-lg border border-zinc-700 px-5 py-3 transition hover:bg-white hover:text-black disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-white";
   const label = (
     <>
       Continue
@@ -87,7 +108,25 @@ export async function PlannerStep({ step, children }: Props) {
             Back
           </Link>
         )}
-        {unlocked ? (
+        {blocked ? (
+          <>
+            <p
+              id="step-hint"
+              role="status"
+              className="max-w-sm text-sm font-normal text-zinc-400"
+            >
+              {hint}
+            </p>
+            <button
+              type="button"
+              disabled
+              aria-describedby="step-hint"
+              className={buttonStyle}
+            >
+              {label}
+            </button>
+          </>
+        ) : unlocked ? (
           <Link href={next} className={buttonStyle}>
             {label}
           </Link>

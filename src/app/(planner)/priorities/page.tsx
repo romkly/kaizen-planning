@@ -7,7 +7,7 @@ export default async function PrioritiesPage() {
   const goals = await getPriorityGoals();
 
   return (
-    <PlannerStep step="priorities">
+    <PlannerStep step="priorities" goals={goals}>
       <PriorityBoard initialGoals={goals} />
     </PlannerStep>
   );
