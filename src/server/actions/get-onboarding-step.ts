@@ -1,33 +1,46 @@
 import "server-only";
 
+import { cache } from "react";
+import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
-
 import { authOptions } from "@/auth";
 import { connectToDatabase } from "@/lib/mongodb";
 import { User } from "@/models/User";
+import {
+  canAccessStep,
+  ONBOARDING_STEPS,
+  type OnboardingStep,
+} from "@/lib/onboarding";
 
-import type { OnboardingStep } from "@/lib/onboarding";
-
-export async function getOnboardingStep(): Promise<OnboardingStep> {
+// Share a single lookup between the layout and the page within this render.
+const getPlannerUser = cache(async () => {
   const session = await getServerSession(authOptions);
-
-  if (!session?.user?.id) {
-    return "brainstorm";
-  }
+  const userId = session?.user?.id;
+  if (!userId) redirect("/login");
 
   await connectToDatabase();
+  const user = await User.findById(userId)
+    .select("onboardingStep onboardingCompleted")
+    .lean<{ onboardingStep?: OnboardingStep; onboardingCompleted?: boolean }>();
+  if (!user) redirect("/login");
 
-  const user = await User.findById(
-    session.user.id,
-  )
-    .select("onboardingStep")
-    .lean<{
-      onboardingStep?: OnboardingStep;
-    }>();
+  // Legacy accounts predate the step field. Vision unlocks both planning boards.
+  const stored = user.onboardingStep;
+  const step: OnboardingStep =
+    user.onboardingCompleted || stored === undefined || stored === "year"
+      ? "month"
+      : ONBOARDING_STEPS.includes(stored)
+        ? stored
+        : "brainstorm";
+  return { userId, step };
+});
 
-  /*
-   * Existing users created before onboardingStep existed
-   * should retain full access.
-   */
-  return user?.onboardingStep ?? "month";
+export async function getOnboardingStep() {
+  return (await getPlannerUser()).step;
+}
+
+export async function requirePlannerStep(requested: OnboardingStep) {
+  const { userId, step } = await getPlannerUser();
+  if (!canAccessStep(step, requested)) redirect(`/${step}`);
+  return userId;
 }

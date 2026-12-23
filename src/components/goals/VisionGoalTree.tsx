@@ -9,33 +9,27 @@ import {
 
 type VisionGoalTreeProps = {
   goal: VisionGoal;
-  allGoals: VisionGoal[];
+  childrenByParent: ReadonlyMap<string, VisionGoal[]>;
   onOpenDetails: (goal: VisionGoal) => void;
   onToggleCompleted: (goal: VisionGoal) => void;
 };
 
 export function VisionGoalTree({
   goal,
-  allGoals,
+  childrenByParent,
   onOpenDetails,
   onToggleCompleted,
 }: VisionGoalTreeProps) {
-  const [isExpanded, setIsExpanded] =
-    useState(true);
+  const [isExpanded, setIsExpanded] = useState(true);
 
-  const children = allGoals.filter(
-    (candidate) =>
-      candidate.parentGoalId === goal._id,
-  );
+  const children = childrenByParent.get(goal._id) ?? [];
 
   return (
     <VisionGoalCard
       goal={goal}
       hasChildren={children.length > 0}
       isExpanded={isExpanded}
-      onToggle={() =>
-        setIsExpanded((current) => !current)
-      }
+      onToggle={() => setIsExpanded((current) => !current)}
       onOpenDetails={onOpenDetails}
       onToggleCompleted={onToggleCompleted}
     >
@@ -43,7 +37,7 @@ export function VisionGoalTree({
         <VisionGoalTree
           key={child._id}
           goal={child}
-          allGoals={allGoals}
+          childrenByParent={childrenByParent}
           onOpenDetails={onOpenDetails}
           onToggleCompleted={onToggleCompleted}
         />

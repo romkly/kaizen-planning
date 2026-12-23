@@ -3,75 +3,45 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
-
 import { authOptions } from "@/auth";
 import { connectToDatabase } from "@/lib/mongodb";
 import { User } from "@/models/User";
+import { ONBOARDING_STEPS, type OnboardingStep } from "@/lib/onboarding";
 
-import type { OnboardingStep } from "@/lib/onboarding";
-
-const nextStepMap: Partial<
-  Record<OnboardingStep, OnboardingStep>
-> = {
+const next = {
   brainstorm: "categorize",
   categorize: "priorities",
   priorities: "vision",
-
   vision: "month",
-};
+} as const;
 
-const routeMap: Record<OnboardingStep, string> = {
-  brainstorm: "/brainstorm",
-  categorize: "/categorize",
-  priorities: "/priorities",
-  vision: "/vision",
-  year: "/year",
-  month: "/month",
-};
-
-export async function advanceOnboarding(
-  currentStep: OnboardingStep,
-) {
-  const session = await getServerSession(authOptions);
-
-  if (!session?.user?.id) {
-    redirect("/login");
-  }
-
-  const nextStep = nextStepMap[currentStep];
-
-  if (!nextStep) {
+export async function advanceOnboarding(current: OnboardingStep) {
+  if (
+    !ONBOARDING_STEPS.includes(current) ||
+    current === "month" ||
+    current === "year"
+  )
     return;
-  }
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id) redirect("/login");
 
   await connectToDatabase();
-
-  const updateData: {
-    onboardingStep: OnboardingStep;
-    onboardingCompleted?: boolean;
-  } = {
-    onboardingStep: nextStep,
-  };
-
-  if (currentStep === "vision") {
-    updateData.onboardingCompleted = true;
-  }
-
-  await User.updateOne(
+  const step = next[current];
+  // Match the saved step atomically. Revisiting an earlier page never resets progress.
+  const result = await User.updateOne(
     {
       _id: session.user.id,
-      onboardingStep: currentStep,
+      onboardingStep: current,
+      onboardingCompleted: { $ne: true },
     },
     {
-      $set: updateData,
+      $set: {
+        onboardingStep: step,
+        ...(current === "vision" ? { onboardingCompleted: true } : {}),
+      },
     },
   );
-
-  revalidatePath("/", "layout");
-
-  if (currentStep === "vision") {
-    redirect("/year");
-  }
-
-  redirect(routeMap[nextStep]);
+  if (result.modifiedCount) revalidatePath("/", "layout");
+  // The destination independently enforces the stored step, including for stale tabs.
+  redirect(current === "vision" ? "/year" : `/${step}`);
 }

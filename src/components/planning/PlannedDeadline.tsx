@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { savePlannedDeadline } from "@/server/actions/planned-deadline";
 
 type Props = {
@@ -18,7 +17,6 @@ export function PlannedDeadline({ goalId, deadline }: Props) {
 }
 
 function Editor({ goalId, initial }: { goalId: string; initial: string }) {
-  const router = useRouter();
   const [value, setValue] = useState(initial);
   const [saved, setSaved] = useState(initial);
   const [error, setError] = useState("");
@@ -35,7 +33,6 @@ function Editor({ goalId, initial }: { goalId: string; initial: string }) {
       }
       setValue(next);
       setSaved(next);
-      router.refresh();
     } catch {
       setError("Could not save the due date. Try again.");
     } finally {

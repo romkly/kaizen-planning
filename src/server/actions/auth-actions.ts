@@ -7,7 +7,6 @@ import { registerSchema } from "@/validators/auth";
 
 export async function registerUser(input: unknown) {
   const validated = registerSchema.safeParse(input);
-
   if (!validated.success) {
     return {
       success: false,
@@ -16,29 +15,30 @@ export async function registerUser(input: unknown) {
   }
 
   const { name, email, password } = validated.data;
+  const [passwordHash] = await Promise.all([
+    bcrypt.hash(password, 12),
+    connectToDatabase().then(() => User.init()),
+  ]);
 
-  await connectToDatabase();
-
-  const existingUser = await User.findOne({ email });
-
-  if (existingUser) {
-    return {
-      success: false,
-      error: "User with this email already exists",
-    };
+  try {
+    // The unique email index also handles simultaneous registrations.
+    await User.create({
+      name,
+      email,
+      passwordHash,
+      onboardingStep: "brainstorm",
+      onboardingCompleted: false,
+    });
+    return { success: true };
+  } catch (error) {
+    if (
+      error &&
+      typeof error === "object" &&
+      "code" in error &&
+      error.code === 11000
+    ) {
+      return { success: false, error: "User with this email already exists" };
+    }
+    throw error;
   }
-
-  const passwordHash = await bcrypt.hash(password, 12);
-
-  await User.create({
-    name,
-    email,
-    passwordHash,
-    onboardingStep: "brainstorm",
-    onboardingCompleted: false,
-  });
-
-  return {
-    success: true,
-  };
 }

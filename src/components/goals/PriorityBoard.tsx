@@ -9,11 +9,7 @@ import {
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
-import { useRouter } from "next/navigation";
-import {
-  useState,
-  useTransition,
-} from "react";
+import { useOptimistic, useState, useTransition } from "react";
 
 import { PriorityColumn } from "@/components/goals/PriorityColumn";
 import { UnassignedPriorityQueue } from "@/components/goals/UnassignedPriorityQueue";
@@ -32,12 +28,8 @@ type PriorityBoardProps = {
   initialGoals: Goal[];
 };
 
-export function PriorityBoard({
-  initialGoals,
-}: PriorityBoardProps) {
-  const router = useRouter();
-
-  const [goals, setGoals] = useState(initialGoals);
+export function PriorityBoard({ initialGoals }: PriorityBoardProps) {
+  const [goals, setGoals] = useOptimistic(initialGoals);
   const [activeGoal, setActiveGoal] = useState<Goal | null>(null);
   const [error, setError] = useState("");
   const [isPending, startTransition] = useTransition();
@@ -76,9 +68,7 @@ export function PriorityBoard({
     if (!selectedGoal) return;
 
     const newPriority: GoalPriority | null =
-      overId === "unassigned-priority"
-        ? null
-        : (overId as GoalPriority);
+      overId === "unassigned-priority" ? null : (overId as GoalPriority);
 
     if (
       newPriority !== null &&
@@ -90,43 +80,31 @@ export function PriorityBoard({
 
     if (selectedGoal.priorityType === newPriority) return;
 
-    const previousGoals = goals;
-
-    setGoals((currentGoals) =>
-      currentGoals.map((goal) =>
-        goal._id === goalId
-          ? {
-              ...goal,
-              priorityType: newPriority,
-            }
-          : goal,
-      ),
-    );
-
     startTransition(async () => {
+      setGoals((currentGoals) =>
+        currentGoals.map((goal) =>
+          goal._id === goalId
+            ? {
+                ...goal,
+                priorityType: newPriority,
+              }
+            : goal,
+        ),
+      );
       const result = await updateGoalPriority(goalId, newPriority);
 
       if (!result.success) {
-        setGoals(previousGoals);
         setError(result.error ?? "Failed to save priority");
         return;
       }
-
-      router.refresh();
     });
   }
 
-  const unassignedGoals = goals.filter(
-    (goal) => goal.priorityType === null,
-  );
+  const unassignedGoals = goals.filter((goal) => goal.priorityType === null);
 
-  const mustGoals = goals.filter(
-    (goal) => goal.priorityType === "must",
-  );
+  const mustGoals = goals.filter((goal) => goal.priorityType === "must");
 
-  const wantGoals = goals.filter(
-    (goal) => goal.priorityType === "want",
-  );
+  const wantGoals = goals.filter((goal) => goal.priorityType === "want");
 
   return (
     <DndContext
@@ -139,13 +117,14 @@ export function PriorityBoard({
       <UnassignedPriorityQueue goals={unassignedGoals} />
 
       {error && (
-        <p className="mt-4 text-center text-sm text-red-400">
-          {error}
-        </p>
+        <p className="mt-4 text-center text-sm text-red-400">{error}</p>
       )}
 
       {isPending && (
-        <p className="mt-4 text-center text-sm text-zinc-500">
+        <p
+          role="status"
+          className="pointer-events-none fixed bottom-4 right-4 z-40 rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-400"
+        >
           Saving changes...
         </p>
       )}
@@ -166,9 +145,12 @@ export function PriorityBoard({
         />
       </div>
 
-      <DragOverlay>
+      <DragOverlay dropAnimation={null} style={{ pointerEvents: "none" }}>
         {activeGoal ? (
-          <div className="max-w-sm rounded-xl border border-white bg-zinc-900 px-4 py-3 shadow-2xl">
+          <div
+            aria-hidden="true"
+            className="h-full w-full [overflow-wrap:anywhere] rounded-xl border border-white bg-zinc-900 px-4 py-3 shadow-2xl"
+          >
             <p className="text-sm font-semibold text-white">
               {activeGoal.title}
             </p>

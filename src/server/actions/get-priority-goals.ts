@@ -1,22 +1,12 @@
-"use server";
-
-import { getServerSession } from "next-auth";
-
-import { authOptions } from "@/auth";
-import { connectToDatabase } from "@/lib/mongodb";
+import "server-only";
+import { requirePlannerStep } from "./get-onboarding-step";
 import { Goal } from "@/models/Goal";
 
 export async function getPriorityGoals() {
-  const session = await getServerSession(authOptions);
-
-  if (!session?.user?.id) {
-    return [];
-  }
-
-  await connectToDatabase();
+  const userId = await requirePlannerStep("priorities");
 
   const goals = await Goal.find({
-    userId: session.user.id,
+    userId,
     category: {
       $ne: null,
     },
@@ -27,5 +17,7 @@ export async function getPriorityGoals() {
     })
     .lean();
 
-  return JSON.parse(JSON.stringify(goals));
+  return goals.flatMap(({ _id, title, category, priorityType }) =>
+    category ? [{ _id: String(_id), title, category, priorityType }] : [],
+  );
 }

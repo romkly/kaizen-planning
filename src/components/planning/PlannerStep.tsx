@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { getOnboardingStep } from "@/server/actions/get-onboarding-step";
+import { ContinueButton } from "./ContinueButton";
 import { advanceOnboarding } from "@/server/actions/onboarding-actions";
 
 const steps = {
@@ -11,6 +13,7 @@ const steps = {
     width: "max-w-6xl",
     back: null,
     number: 1,
+    next: "/categorize",
   },
   categorize: {
     title: "Categorize Your Goals",
@@ -19,6 +22,7 @@ const steps = {
     width: "max-w-[1600px]",
     back: "/brainstorm",
     number: 2,
+    next: "/priorities",
   },
   priorities: {
     title: "Musts and Wants",
@@ -27,6 +31,7 @@ const steps = {
     width: "max-w-7xl",
     back: "/categorize",
     number: 3,
+    next: "/vision",
   },
   vision: {
     title: "Vision Board",
@@ -35,13 +40,25 @@ const steps = {
     width: "max-w-[1600px]",
     back: "/priorities",
     number: 4,
+    next: "/year",
   },
 };
 
 type Props = { step: keyof typeof steps; children: ReactNode };
 
-export function PlannerStep({ step, children }: Props) {
-  const { title, description, width, back, number } = steps[step];
+export async function PlannerStep({ step, children }: Props) {
+  const { title, description, width, back, number, next } = steps[step];
+  const unlocked = (await getOnboardingStep()) !== step;
+  const buttonStyle =
+    "rounded-lg border border-zinc-700 px-5 py-3 transition hover:bg-white hover:text-black disabled:opacity-60";
+  const label = (
+    <>
+      Continue
+      {step === "vision" && (
+        <span className="hidden sm:inline"> to yearly planning</span>
+      )}
+    </>
+  );
 
   return (
     <section
@@ -70,21 +87,15 @@ export function PlannerStep({ step, children }: Props) {
             Back
           </Link>
         )}
-        <form action={advanceOnboarding.bind(null, step)}>
-          <button
-            type="submit"
-            className="rounded-lg border border-zinc-700 px-5 py-3 transition hover:bg-white hover:text-black"
-          >
-            {step === "vision" ? (
-              <>
-                Continue
-                <span className="hidden sm:inline"> to yearly planning</span>
-              </>
-            ) : (
-              "Continue"
-            )}
-          </button>
-        </form>
+        {unlocked ? (
+          <Link href={next} className={buttonStyle}>
+            {label}
+          </Link>
+        ) : (
+          <form action={advanceOnboarding.bind(null, step)}>
+            <ContinueButton className={buttonStyle}>{label}</ContinueButton>
+          </form>
+        )}
       </footer>
     </section>
   );

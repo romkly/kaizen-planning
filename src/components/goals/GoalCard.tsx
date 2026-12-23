@@ -1,11 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import {
-  deleteGoal,
-  updateGoalTitle,
-} from "@/server/actions/goal-actions";
+import { deleteGoal, updateGoalTitle } from "@/server/actions/goal-actions";
 
 type GoalCardProps = {
   goal: {
@@ -15,7 +11,6 @@ type GoalCardProps = {
 };
 
 export function GoalCard({ goal }: GoalCardProps) {
-  const router = useRouter();
   const [isEditing, setIsEditing] = useState(false);
   const [title, setTitle] = useState(goal.title);
   const [isPending, startTransition] = useTransition();
@@ -31,7 +26,6 @@ export function GoalCard({ goal }: GoalCardProps) {
           setError(result.error);
           return;
         }
-        router.refresh();
       } catch {
         setError("Could not delete this goal. Please retry.");
       }
@@ -39,6 +33,11 @@ export function GoalCard({ goal }: GoalCardProps) {
   }
 
   function handleSave() {
+    if (isPending) return;
+    if (title.trim() === goal.title) {
+      setIsEditing(false);
+      return;
+    }
     startTransition(async () => {
       setError("");
       const result = await updateGoalTitle(goal._id, title);
@@ -51,13 +50,15 @@ export function GoalCard({ goal }: GoalCardProps) {
       }
 
       setIsEditing(false);
-      router.refresh();
     });
   }
 
   return (
     <div
-      onDoubleClick={() => setIsEditing(true)}
+      onDoubleClick={() => {
+        setTitle(goal.title);
+        setIsEditing(true);
+      }}
       className="group relative flex min-h-24 min-w-0 flex-col items-center justify-center rounded-xl border border-zinc-700 bg-zinc-900/80 p-2 text-center text-sm sm:p-3 sm:text-base font-semibold shadow-lg"
     >
       <button
@@ -77,8 +78,9 @@ export function GoalCard({ goal }: GoalCardProps) {
           autoFocus
           onChange={(event) => setTitle(event.target.value)}
           onBlur={handleSave}
+          readOnly={isPending}
           onKeyDown={(event) => {
-            if (event.key === "Enter") handleSave();
+            if (event.key === "Enter") event.currentTarget.blur();
 
             if (event.key === "Escape") {
               setTitle(goal.title);

@@ -32,11 +32,22 @@ export const authOptions: NextAuthOptions = {
 
         await connectToDatabase();
 
-        const user = await User.findOne({ email }).select("+passwordHash");
+        const user = await User.findOne({ email })
+          .select("name email image +passwordHash")
+          .lean<{
+            _id: { toString(): string };
+            name?: string;
+            email: string;
+            image?: string;
+            passwordHash?: string;
+          }>();
 
         if (!user || !user.passwordHash) return null;
 
-        const passwordIsValid = await bcrypt.compare(password, user.passwordHash);
+        const passwordIsValid = await bcrypt.compare(
+          password,
+          user.passwordHash,
+        );
 
         if (!passwordIsValid) return null;
 

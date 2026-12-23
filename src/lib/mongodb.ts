@@ -1,35 +1,18 @@
 import mongoose from "mongoose";
 
-const MONGODB_URI = process.env.MONGODB_URI;
-
-if (!MONGODB_URI) {
-  throw new Error("MONGODB_URI is missing in .env.local");
-}
-
 declare global {
-  // eslint-disable-next-line no-var
-  var mongooseConnection:
-    | {
-        conn: typeof mongoose | null;
-        promise: Promise<typeof mongoose> | null;
-      }
-    | undefined;
+  var kaizenMongoPromise: Promise<typeof mongoose> | undefined;
 }
 
-const cached = globalThis.mongooseConnection ?? {
-  conn: null,
-  promise: null,
-};
+export function connectToDatabase() {
+  const uri = process.env.MONGODB_URI;
+  if (!uri) throw new Error("MONGODB_URI is missing in .env.local");
 
-globalThis.mongooseConnection = cached;
-
-export async function connectToDatabase() {
-  if (cached.conn) return cached.conn;
-
-  if (!cached.promise) {
-    cached.promise = mongoose.connect(MONGODB_URI as string);
-  }
-
-  cached.conn = await cached.promise;
-  return cached.conn;
+  // Share pending connections across requests and dev reloads. Retry after a failed connection.
+  return (globalThis.kaizenMongoPromise ??= mongoose
+    .connect(uri)
+    .catch((error) => {
+      globalThis.kaizenMongoPromise = undefined;
+      throw error;
+    }));
 }

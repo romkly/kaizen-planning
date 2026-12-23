@@ -9,19 +9,14 @@ import {
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
-import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useOptimistic, useState, useTransition } from "react";
 
 import { CategoryColumn } from "@/components/goals/CatgeoryColumn";
 import { UncategorizedGoalQueue } from "@/components/goals/UncategorizedGoalQueue";
 import { updateGoalCategory } from "@/server/actions/category-actions";
 
 type GoalCategory =
-  | "self-development"
-  | "business"
-  | "family"
-  | "hobby"
-  | "public-affairs";
+  "self-development" | "business" | "family" | "hobby" | "public-affairs";
 
 type Goal = {
   _id: string;
@@ -38,7 +33,6 @@ const categoryDefinitions: Array<{
   title: string;
   description: string;
 }> = [
-
   {
     id: "self-development",
     title: "Self-development",
@@ -54,8 +48,7 @@ const categoryDefinitions: Array<{
   {
     id: "family",
     title: "Family",
-    description:
-      "Relationships, family life, home and people close to you.",
+    description: "Relationships, family life, home and people close to you.",
   },
   {
     id: "hobby",
@@ -74,9 +67,7 @@ const categoryDefinitions: Array<{
 export function CategorizationBoard({
   initialGoals,
 }: CategorizationBoardProps) {
-  const router = useRouter();
-
-  const [goals, setGoals] = useState(initialGoals); 
+  const [goals, setGoals] = useOptimistic(initialGoals);
   const [activeGoal, setActiveGoal] = useState<Goal | null>(null);
   const [error, setError] = useState("");
   const [isPending, startTransition] = useTransition();
@@ -115,41 +106,31 @@ export function CategorizationBoard({
     if (!selectedGoal) return;
 
     const newCategory: GoalCategory | null =
-      overId === "uncategorized"
-        ? null
-        : (overId as GoalCategory);
+      overId === "uncategorized" ? null : (overId as GoalCategory);
 
     if (selectedGoal.category === newCategory) return;
 
-    const previousGoals = goals;
-
-    setGoals((currentGoals) =>
-      currentGoals.map((goal) =>
-        goal._id === goalId
-          ? {
-              ...goal,
-              category: newCategory,
-            }
-          : goal,
-      ),
-    );
-
     startTransition(async () => {
+      setGoals((currentGoals) =>
+        currentGoals.map((goal) =>
+          goal._id === goalId
+            ? {
+                ...goal,
+                category: newCategory,
+              }
+            : goal,
+        ),
+      );
       const result = await updateGoalCategory(goalId, newCategory);
 
       if (!result.success) {
-        setGoals(previousGoals);
         setError(result.error ?? "Failed to update category");
         return;
       }
-
-      router.refresh();
     });
   }
 
-  const uncategorizedGoals = goals.filter(
-    (goal) => goal.category === null,
-  );
+  const uncategorizedGoals = goals.filter((goal) => goal.category === null);
 
   return (
     <div className="@container flex flex-1 flex-col gap-4">
@@ -163,13 +144,14 @@ export function CategorizationBoard({
         <UncategorizedGoalQueue goals={uncategorizedGoals} />
 
         {error && (
-          <p className="mt-4 text-center text-sm text-red-400">
-            {error}
-          </p>
+          <p className="mt-4 text-center text-sm text-red-400">{error}</p>
         )}
 
         {isPending && (
-          <p className="mt-4 text-center text-sm text-zinc-500">
+          <p
+            role="status"
+            className="pointer-events-none fixed bottom-4 right-4 z-40 rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-400"
+          >
             Saving changes...
           </p>
         )}
@@ -181,16 +163,17 @@ export function CategorizationBoard({
               id={category.id}
               title={category.title}
               description={category.description}
-              goals={goals.filter(
-                (goal) => goal.category === category.id,
-              )}
+              goals={goals.filter((goal) => goal.category === category.id)}
             />
           ))}
         </div>
 
-        <DragOverlay>
+        <DragOverlay dropAnimation={null} style={{ pointerEvents: "none" }}>
           {activeGoal ? (
-            <div className="max-w-xs rounded-xl border border-white bg-zinc-900 px-4 py-3 text-sm font-medium text-white shadow-2xl">
+            <div
+              aria-hidden="true"
+              className="h-full w-full [overflow-wrap:anywhere] rounded-xl border border-white bg-zinc-900 px-4 py-3 text-sm font-medium text-white shadow-2xl"
+            >
               {activeGoal.title}
             </div>
           ) : null}

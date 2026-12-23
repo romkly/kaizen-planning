@@ -1,22 +1,12 @@
-"use server";
-
-import { getServerSession } from "next-auth";
-
-import { authOptions } from "@/auth";
-import { connectToDatabase } from "@/lib/mongodb";
+import "server-only";
+import { requirePlannerStep } from "./get-onboarding-step";
 import { Goal } from "@/models/Goal";
 
 export async function getBrainstormGoals() {
-  const session = await getServerSession(authOptions);
-
-  if (!session?.user?.id) {
-    return [];
-  }
-
-  await connectToDatabase();
+  const userId = await requirePlannerStep("brainstorm");
 
   const goals = await Goal.find({
-    userId: session.user.id,
+    userId,
   })
     .select("_id title")
     .sort({
@@ -25,5 +15,5 @@ export async function getBrainstormGoals() {
     })
     .lean();
 
-  return JSON.parse(JSON.stringify(goals));
+  return goals.map(({ _id, title }) => ({ _id: String(_id), title }));
 }

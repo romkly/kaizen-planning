@@ -1,7 +1,6 @@
 "use client";
 
 import { useDraggable } from "@dnd-kit/core";
-import { CSS } from "@dnd-kit/utilities";
 
 type GoalPriority = "must" | "want";
 
@@ -21,7 +20,6 @@ export function PriorityGoalCard({
     attributes,
     listeners,
     setNodeRef,
-    transform,
     isDragging,
   } = useDraggable({
     id: goal._id,
@@ -31,21 +29,17 @@ export function PriorityGoalCard({
     },
   });
 
-  const style = {
-    transform: CSS.Translate.toString(transform),
-  };
-
+  // DragOverlay follows the pointer. Keep the source in its grid cell.
   return (
     <article
       ref={setNodeRef}
-      style={style}
       {...attributes}
       {...listeners}
       className={`
-        cursor-grab touch-none rounded-xl border border-zinc-700
-        bg-zinc-900 px-4 py-3 shadow-md transition
+        min-w-0 cursor-grab touch-none [overflow-wrap:anywhere] rounded-xl border border-zinc-700
+        bg-zinc-900 px-4 py-3 transition-colors
         hover:border-zinc-500 active:cursor-grabbing
-        ${isDragging ? "z-50 opacity-40" : ""}
+        ${isDragging ? "opacity-30 shadow-none" : "shadow-md"}
       `}
     >
       <p className="text-sm font-semibold text-white">{goal.title}</p>

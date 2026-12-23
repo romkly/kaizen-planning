@@ -1,6 +1,5 @@
 "use client";
 
-import { CSS } from "@dnd-kit/utilities";
 import { useDraggable } from "@dnd-kit/core";
 
 type DraggableGoalCardProps = {
@@ -18,7 +17,6 @@ export function DraggableGoalCard({
     attributes,
     listeners,
     setNodeRef,
-    transform,
     isDragging,
   } = useDraggable({
     id: goal._id,
@@ -28,22 +26,18 @@ export function DraggableGoalCard({
     },
   });
 
-  const style = {
-    transform: CSS.Translate.toString(transform),
-  };
-
+  // DragOverlay follows the pointer. Keep the source in its grid cell.
   return (
     <div
       ref={setNodeRef}
-      style={style}
       {...listeners}
       {...attributes}
       className={`
-        cursor-grab touch-none rounded-xl border border-zinc-700
+        min-w-0 cursor-grab touch-none [overflow-wrap:anywhere] rounded-xl border border-zinc-700
         bg-zinc-900 px-4 py-3 text-sm font-medium text-white
-        shadow-md transition hover:border-zinc-500
+        transition-colors hover:border-zinc-500
         active:cursor-grabbing
-        ${isDragging ? "z-50 opacity-50" : ""}
+        ${isDragging ? "opacity-30 shadow-none" : "shadow-md"}
       `}
     >
       {goal.title}

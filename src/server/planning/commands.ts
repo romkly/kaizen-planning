@@ -1,11 +1,9 @@
 import "server-only";
 
+import { requirePlannerStep } from "@/server/actions/get-onboarding-step";
 import { revalidatePath } from "next/cache";
-import { getServerSession } from "next-auth";
 import { z } from "zod";
 
-import { authOptions } from "@/auth";
-import { connectToDatabase } from "@/lib/mongodb";
 import {
   Goal,
   MONTHLY_GOAL_STATUSES,
@@ -70,11 +68,10 @@ function validateBatch(
 }
 
 async function run(action: (userId: string) => Promise<void>): Promise<Result> {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) return { success: false, error: "Unauthorized" };
+  const userId = await requirePlannerStep("year");
   if (process.env.DEMO_MODE === "true") return { success: true };
   try {
-    await action(session.user.id);
+    await action(userId);
   } catch (err) {
     if (err instanceof PlanError) return { success: false, error: err.message };
     console.error(
@@ -104,7 +101,6 @@ export function removeAssignment(board: Board, goalId: string) {
   return run(async (userId) => {
     const id = objectId.safeParse(goalId);
     if (!id.success) throw new PlanError("Invalid goal ID.");
-    await connectToDatabase();
     const result = await Goal.updateOne(
       {
         _id: id.data,
@@ -143,7 +139,6 @@ export function setPlannedDeadline(goalId: string, date: string | null) {
     ) {
       throw new PlanError("Invalid date.");
     }
-    await connectToDatabase();
     const result = await Goal.updateOne(
       {
         _id: id.data,

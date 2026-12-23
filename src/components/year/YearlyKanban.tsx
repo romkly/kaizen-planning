@@ -1,5 +1,6 @@
 "use client";
 
+import { useKanbanGoals } from "@/components/planning/useKanbanGoals";
 import { KanbanGrid } from "@/components/planning/KanbanGrid";
 import { kanbanCollision } from "@/components/planning/kanban-collision";
 
@@ -12,23 +13,14 @@ import {
   useSensors,
 } from "@dnd-kit/core";
 import { arrayMove } from "@dnd-kit/sortable";
-import { useRouter } from "next/navigation";
-import {
-  startTransition,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+import { startTransition, useMemo, useState } from "react";
 
 import {
   removeGoalFromYear,
   saveYearlyGoalPositions,
 } from "@/server/actions/yearly-planning-actions";
 
-import type {
-  GoalItem,
-  YearlyGoalStatus,
-} from "@/validators/goal";
+import type { GoalItem, YearlyGoalStatus } from "@/validators/goal";
 
 import { YearlyGoalCard } from "./YearlyGoalCard";
 import { YearlyKanbanColumn } from "./YearlyKanbanColumn";
@@ -73,26 +65,14 @@ const validStatuses: YearlyGoalStatus[] = [
   "done",
 ];
 
-export function YearlyKanban({
-  initialGoals,
-  initialYear,
-}: YearlyKanbanProps) {
-  const router = useRouter();
+export function YearlyKanban({ initialGoals, initialYear }: YearlyKanbanProps) {
+  const [goals, setGoals] = useKanbanGoals(initialGoals, "year");
 
-  const isDemoMode =
-    process.env.NEXT_PUBLIC_DEMO_MODE === "true";
+  const [selectedYear, setSelectedYear] = useState(initialYear);
 
-  const [goals, setGoals] =
-    useState<GoalItem[]>(initialGoals);
+  const [activeGoalId, setActiveGoalId] = useState<string | null>(null);
 
-  const [selectedYear, setSelectedYear] =
-    useState(initialYear);
-
-  const [activeGoalId, setActiveGoalId] =
-    useState<string | null>(null);
-
-  const [error, setError] =
-    useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -101,49 +81,6 @@ export function YearlyKanban({
       },
     }),
   );
-
-  useEffect(() => {
-    if (!isDemoMode) {
-      setGoals(initialGoals);
-    }
-  }, [initialGoals, isDemoMode]);
-
-  useEffect(() => {
-    if (!isDemoMode) {
-      return;
-    }
-
-    const storedGoals = localStorage.getItem(
-      "kaizen-demo-goals",
-    );
-
-    if (!storedGoals) {
-      return;
-    }
-
-    try {
-      const parsedGoals = JSON.parse(
-        storedGoals,
-      ) as GoalItem[];
-
-      setGoals(parsedGoals);
-    } catch {
-      localStorage.removeItem(
-        "kaizen-demo-goals",
-      );
-    }
-  }, [isDemoMode]);
-
-  useEffect(() => {
-    if (!isDemoMode) {
-      return;
-    }
-
-    localStorage.setItem(
-      "kaizen-demo-goals",
-      JSON.stringify(goals),
-    );
-  }, [goals, isDemoMode]);
 
   const visionGoals = useMemo(
     () =>
@@ -157,40 +94,26 @@ export function YearlyKanban({
   );
 
   const yearlyGoals = useMemo(
-    () =>
-      goals.filter(
-        (goal) =>
-          goal.planning?.year?.year === selectedYear,
-      ),
+    () => goals.filter((goal) => goal.planning?.year?.year === selectedYear),
     [goals, selectedYear],
   );
 
   const activeGoal = useMemo(
-    () =>
-      goals.find(
-        (goal) => goal._id === activeGoalId,
-      ) ?? null,
+    () => goals.find((goal) => goal._id === activeGoalId) ?? null,
     [goals, activeGoalId],
   );
 
   function changeYear(amount: number) {
-    setSelectedYear(
-      (currentYear) => currentYear + amount,
-    );
+    setSelectedYear((currentYear) => currentYear + amount);
 
     setError(null);
   }
 
   function getGoalIdFromDragId(id: string) {
-    return id
-      .replace(/^year:/, "")
-      .replace(/^vision:/, "");
+    return id.replace(/^year:/, "").replace(/^vision:/, "");
   }
 
-  function getColumnGoals(
-    currentGoals: GoalItem[],
-    status: YearlyGoalStatus,
-  ) {
+  function getColumnGoals(currentGoals: GoalItem[], status: YearlyGoalStatus) {
     return currentGoals
       .filter(
         (goal) =>
@@ -204,55 +127,44 @@ export function YearlyKanban({
       );
   }
 
-  function normalizeYearlyOrders(
-    currentGoals: GoalItem[],
-  ) {
+  function normalizeYearlyOrders(currentGoals: GoalItem[]) {
     let normalizedGoals = [...currentGoals];
 
     for (const column of columns) {
-      const columnGoals = getColumnGoals(
-        normalizedGoals,
-        column.status,
-      );
+      const columnGoals = getColumnGoals(normalizedGoals, column.status);
 
       const orderByGoalId = new Map(
-        columnGoals.map((goal, index) => [
-          goal._id,
-          index,
-        ]),
+        columnGoals.map((goal, index) => [goal._id, index]),
       );
 
-      normalizedGoals = normalizedGoals.map(
-        (goal) => {
-          const newOrder = orderByGoalId.get(
-            goal._id,
-          );
+      normalizedGoals = normalizedGoals.map((goal) => {
+        const newOrder = orderByGoalId.get(goal._id);
 
-          if (newOrder === undefined) {
-            return goal;
-          }
+        if (newOrder === undefined) {
+          return goal;
+        }
 
-          return {
-            ...goal,
-            planning: {
-              ...goal.planning,
-              year: {
-                year: selectedYear,
-                status: column.status,
-                order: newOrder,
-              },
+        return {
+          ...goal,
+          planning: {
+            ...goal.planning,
+            year: {
+              year: selectedYear,
+              status: column.status,
+              order: newOrder,
             },
-          };
-        },
-      );
+          },
+        };
+      });
     }
 
     return normalizedGoals;
   }
 
-  function createPositionUpdates(
-    currentGoals: GoalItem[],
-  ) {
+  function createPositionUpdates(currentGoals: GoalItem[]) {
+    const before = new Map(
+      goals.map((goal) => [goal._id, goal.planning?.year]),
+    );
     return currentGoals
       .filter(
         (goal) =>
@@ -265,7 +177,15 @@ export function YearlyKanban({
         year: selectedYear,
         status: goal.planning!.year!.status,
         order: goal.planning!.year!.order,
-      }));
+      }))
+      .filter((move) => {
+        const old = before.get(move.goalId);
+        return (
+          old?.year !== move.year ||
+          old.status !== move.status ||
+          old.order !== move.order
+        );
+      });
   }
 
   function handleDragEnd(event: DragEndEvent) {
@@ -278,23 +198,16 @@ export function YearlyKanban({
     }
 
     const goalId =
-      String(
-        active.data.current?.goalId ?? "",
-      ).trim() ||
+      String(active.data.current?.goalId ?? "").trim() ||
       getGoalIdFromDragId(String(active.id));
 
     if (!goalId) {
       return;
     }
 
-    const source =
-      active.data.current?.source as
-        | "vision"
-        | "year"
-        | undefined;
+    const source = active.data.current?.source as "vision" | "year" | undefined;
 
     const overId = String(over.id);
-    const previousGoals = goals;
 
     setError(null);
 
@@ -306,62 +219,34 @@ export function YearlyKanban({
         return;
       }
 
-      const goalsWithoutYear = goals.map(
-        (goal) =>
-          goal._id === goalId
-            ? {
-                ...goal,
-                planning: {
-                  ...goal.planning,
-                  year: null,
-                },
-              }
-            : goal,
+      const goalsWithoutYear = goals.map((goal) =>
+        goal._id === goalId
+          ? {
+              ...goal,
+              planning: {
+                ...goal.planning,
+                year: null,
+              },
+            }
+          : goal,
       );
 
-      const updatedGoals =
-        normalizeYearlyOrders(goalsWithoutYear);
-
-      setGoals(updatedGoals);
+      const updatedGoals = normalizeYearlyOrders(goalsWithoutYear);
 
       startTransition(async () => {
-        const removeResult =
-          await removeGoalFromYear(goalId);
+        setGoals(updatedGoals);
+        const removeResult = await removeGoalFromYear(goalId);
 
         if (!removeResult.success) {
-          setGoals(previousGoals);
-          setError(
-            removeResult.error ??
-              "Failed to remove goal from year",
-          );
+          setError(removeResult.error ?? "Failed to remove goal from year");
           return;
-        }
-
-        const saveResult =
-          await saveYearlyGoalPositions(
-            createPositionUpdates(updatedGoals),
-          );
-
-        if (!saveResult.success) {
-          setGoals(previousGoals);
-          setError(
-            saveResult.error ??
-              "Failed to update yearly order",
-          );
-          return;
-        }
-
-        if (!isDemoMode) {
-          router.refresh();
         }
       });
 
       return;
     }
 
-    let targetStatus:
-      | YearlyGoalStatus
-      | null = null;
+    let targetStatus: YearlyGoalStatus | null = null;
 
     let targetGoalId: string | null = null;
 
@@ -383,20 +268,13 @@ export function YearlyKanban({
      * Dropped onto another goal card.
      */
     if (overId.startsWith("year:")) {
-      targetGoalId =
-        getGoalIdFromDragId(overId);
+      targetGoalId = getGoalIdFromDragId(overId);
 
-      const targetGoal = goals.find(
-        (goal) => goal._id === targetGoalId,
-      );
+      const targetGoal = goals.find((goal) => goal._id === targetGoalId);
 
-      const possibleStatus =
-        targetGoal?.planning?.year?.status;
+      const possibleStatus = targetGoal?.planning?.year?.status;
 
-      if (
-        possibleStatus &&
-        validStatuses.includes(possibleStatus)
-      ) {
+      if (possibleStatus && validStatuses.includes(possibleStatus)) {
         targetStatus = possibleStatus;
       }
     }
@@ -407,17 +285,14 @@ export function YearlyKanban({
 
     const confirmedTargetStatus = targetStatus;
 
-    const draggedGoal = goals.find(
-      (goal) => goal._id === goalId,
-    );
+    const draggedGoal = goals.find((goal) => goal._id === goalId);
 
     if (!draggedGoal) {
       return;
     }
 
     const sourceStatus =
-      draggedGoal.planning?.year?.year ===
-      selectedYear
+      draggedGoal.planning?.year?.year === selectedYear
         ? draggedGoal.planning.year.status
         : null;
 
@@ -431,44 +306,26 @@ export function YearlyKanban({
       targetGoalId &&
       targetGoalId !== goalId
     ) {
-      const columnGoals = getColumnGoals(
-        goals,
-        confirmedTargetStatus,
-      );
+      const columnGoals = getColumnGoals(goals, confirmedTargetStatus);
 
-      const oldIndex = columnGoals.findIndex(
-        (goal) => goal._id === goalId,
-      );
+      const oldIndex = columnGoals.findIndex((goal) => goal._id === goalId);
 
       const newIndex = columnGoals.findIndex(
         (goal) => goal._id === targetGoalId,
       );
 
-      if (
-        oldIndex === -1 ||
-        newIndex === -1 ||
-        oldIndex === newIndex
-      ) {
+      if (oldIndex === -1 || newIndex === -1 || oldIndex === newIndex) {
         return;
       }
 
-      const reorderedColumn = arrayMove(
-        columnGoals,
-        oldIndex,
-        newIndex,
-      );
+      const reorderedColumn = arrayMove(columnGoals, oldIndex, newIndex);
 
       const orderByGoalId = new Map(
-        reorderedColumn.map((goal, index) => [
-          goal._id,
-          index,
-        ]),
+        reorderedColumn.map((goal, index) => [goal._id, index]),
       );
 
       updatedGoals = goals.map((goal) => {
-        const newOrder = orderByGoalId.get(
-          goal._id,
-        );
+        const newOrder = orderByGoalId.get(goal._id);
 
         if (newOrder === undefined) {
           return goal;
@@ -495,15 +352,12 @@ export function YearlyKanban({
         confirmedTargetStatus,
       ).filter((goal) => goal._id !== goalId);
 
-      let insertionIndex =
-        targetColumnGoals.length;
+      let insertionIndex = targetColumnGoals.length;
 
       if (targetGoalId) {
-        const hoveredIndex =
-          targetColumnGoals.findIndex(
-            (goal) =>
-              goal._id === targetGoalId,
-          );
+        const hoveredIndex = targetColumnGoals.findIndex(
+          (goal) => goal._id === targetGoalId,
+        );
 
         if (hoveredIndex !== -1) {
           insertionIndex = hoveredIndex;
@@ -523,23 +377,13 @@ export function YearlyKanban({
       };
 
       const reorderedTargetColumn = [
-        ...targetColumnGoals.slice(
-          0,
-          insertionIndex,
-        ),
+        ...targetColumnGoals.slice(0, insertionIndex),
         movedGoal,
-        ...targetColumnGoals.slice(
-          insertionIndex,
-        ),
+        ...targetColumnGoals.slice(insertionIndex),
       ];
 
       const targetOrderByGoalId = new Map(
-        reorderedTargetColumn.map(
-          (goal, index) => [
-            goal._id,
-            index,
-          ],
-        ),
+        reorderedTargetColumn.map((goal, index) => [goal._id, index]),
       );
 
       updatedGoals = goals.map((goal) => {
@@ -550,19 +394,14 @@ export function YearlyKanban({
               ...movedGoal.planning,
               year: {
                 year: selectedYear,
-                status:
-                  confirmedTargetStatus,
-                order:
-                  targetOrderByGoalId.get(
-                    goalId,
-                  ) ?? 0,
+                status: confirmedTargetStatus,
+                order: targetOrderByGoalId.get(goalId) ?? 0,
               },
             },
           };
         }
 
-        const newTargetOrder =
-          targetOrderByGoalId.get(goal._id);
+        const newTargetOrder = targetOrderByGoalId.get(goal._id);
 
         if (newTargetOrder === undefined) {
           return goal;
@@ -574,37 +413,25 @@ export function YearlyKanban({
             ...goal.planning,
             year: {
               year: selectedYear,
-              status:
-                confirmedTargetStatus,
+              status: confirmedTargetStatus,
               order: newTargetOrder,
             },
           },
         };
       });
 
-      updatedGoals =
-        normalizeYearlyOrders(updatedGoals);
+      updatedGoals = normalizeYearlyOrders(updatedGoals);
     }
 
-    setGoals(updatedGoals);
-
     startTransition(async () => {
-      const result =
-        await saveYearlyGoalPositions(
-          createPositionUpdates(updatedGoals),
-        );
+      setGoals(updatedGoals);
+      const result = await saveYearlyGoalPositions(
+        createPositionUpdates(updatedGoals),
+      );
 
       if (!result.success) {
-        setGoals(previousGoals);
-        setError(
-          result.error ??
-            "Failed to update yearly plan",
-        );
+        setError(result.error ?? "Failed to update yearly plan");
         return;
-      }
-
-      if (!isDemoMode) {
-        router.refresh();
       }
     });
   }
@@ -615,12 +442,9 @@ export function YearlyKanban({
       sensors={sensors}
       collisionDetection={kanbanCollision}
       onDragStart={(event) => {
-        const goalId =
-          event.active.data.current?.goalId;
+        const goalId = event.active.data.current?.goalId;
 
-        setActiveGoalId(
-          goalId ? String(goalId) : null,
-        );
+        setActiveGoalId(goalId ? String(goalId) : null);
       }}
       onDragCancel={() => {
         setActiveGoalId(null);
@@ -635,8 +459,7 @@ export function YearlyKanban({
             </h1>
 
             <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-500">
-              Choose which Vision goals deserve your
-              attention this year.
+              Choose which Vision goals deserve your attention this year.
             </p>
           </div>
 
@@ -670,10 +493,7 @@ export function YearlyKanban({
         ) : null}
 
         <KanbanGrid>
-          <YearVisionSource
-            goals={visionGoals}
-            selectedYear={selectedYear}
-          />
+          <YearVisionSource goals={visionGoals} selectedYear={selectedYear} />
 
           {columns.map((column) => (
             <YearlyKanbanColumn
@@ -682,21 +502,11 @@ export function YearlyKanban({
               title={column.title}
               description={column.description}
               goals={yearlyGoals
-                .filter(
-                  (goal) =>
-                    goal.planning?.year
-                      ?.status ===
-                    column.status,
-                )
+                .filter((goal) => goal.planning?.year?.status === column.status)
                 .sort(
-                  (
-                    firstGoal,
-                    secondGoal,
-                  ) =>
-                    (firstGoal.planning
-                      ?.year?.order ?? 0) -
-                    (secondGoal.planning
-                      ?.year?.order ?? 0),
+                  (firstGoal, secondGoal) =>
+                    (firstGoal.planning?.year?.order ?? 0) -
+                    (secondGoal.planning?.year?.order ?? 0),
                 )}
             />
           ))}
@@ -705,11 +515,7 @@ export function YearlyKanban({
 
       <DragOverlay>
         {activeGoal ? (
-          <YearlyGoalCard
-            goal={activeGoal}
-            source="year"
-            overlay
-          />
+          <YearlyGoalCard goal={activeGoal} source="year" overlay />
         ) : null}
       </DragOverlay>
     </DndContext>

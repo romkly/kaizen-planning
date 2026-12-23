@@ -1,11 +1,9 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { createGoal } from "@/server/actions/goal-actions";
 
 export function BrainstormGoalForm() {
-  const router = useRouter();
   const [title, setTitle] = useState("");
   const [error, setError] = useState("");
   const [isPending, startTransition] = useTransition();
@@ -22,7 +20,6 @@ export function BrainstormGoalForm() {
       }
 
       setTitle("");
-      router.refresh();
     });
   }
 
@@ -53,7 +50,9 @@ export function BrainstormGoalForm() {
         </button>
       </div>
 
-      {error && <p className="mt-3 text-center text-sm text-red-400">{error}</p>}
+      {error && (
+        <p className="mt-3 text-center text-sm text-red-400">{error}</p>
+      )}
     </div>
   );
 }

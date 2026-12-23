@@ -25,13 +25,12 @@ export function LoginForm() {
         redirect: false,
       });
 
-      if (result?.error) {
+      if (!result?.ok || result.error) {
         setError("Invalid email or password");
         return;
       }
 
-      router.push("/brainstorm");
-      router.refresh();
+      router.replace("/brainstorm");
     });
   }
 

@@ -1,12 +1,10 @@
 import "server-only";
 
 import { Types, type ClientSession } from "mongoose";
+import { requirePlannerStep } from "@/server/actions/get-onboarding-step";
 import { revalidatePath } from "next/cache";
-import { getServerSession } from "next-auth";
 import { z } from "zod";
 
-import { authOptions } from "@/auth";
-import { connectToDatabase } from "@/lib/mongodb";
 import { Goal } from "@/models/Goal";
 import { planChanges, PlanError } from "./board-engine";
 import { readRows, writePatches, type GoalRow } from "./store";
@@ -131,16 +129,14 @@ async function saveChange(
 }
 
 export async function changeGoalTree(input: Change) {
-  const auth = await getServerSession(authOptions);
-  const userId = auth?.user?.id;
-  if (!userId) return { success: false as const, error: "Unauthorized" };
-
   const parsed = changeSchema.safeParse(input);
   if (!parsed.success)
     return { success: false as const, error: "Invalid goal change." };
 
+  const userId = await requirePlannerStep(
+    parsed.data.type === "delete" ? "brainstorm" : "vision",
+  );
   try {
-    await connectToDatabase();
     await Goal.db.transaction(
       (session) => saveChange(userId, parsed.data, session),
       { readPreference: "primary", readConcern: { level: "snapshot" } },

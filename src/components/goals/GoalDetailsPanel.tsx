@@ -1,10 +1,6 @@
 "use client";
 
-import {
-  useEffect,
-  useState,
-  useTransition,
-} from "react";
+import { useEffect, useState, useTransition } from "react";
 
 import type { VisionGoal } from "@/components/goals/VisionGoalCard";
 import {
@@ -15,9 +11,8 @@ import {
 import { updateGoal } from "@/server/actions/update-goal";
 
 type GoalDetailsPanelProps = {
-  goal: VisionGoal | null;
+  goal: VisionGoal;
   onClose: () => void;
-  onSaved: (goal: VisionGoal) => void;
 };
 
 type FormState = {
@@ -33,9 +28,7 @@ type FormState = {
   level: string;
 };
 
-function toDateInputValue(
-  value?: string | null,
-) {
+function toDateInputValue(value?: string | null) {
   if (!value) return "";
 
   const date = new Date(value);
@@ -47,17 +40,14 @@ function toDateInputValue(
   return date.toISOString().slice(0, 10);
 }
 
-function createFormState(
-  goal: VisionGoal,
-): FormState {
+function createFormState(goal: VisionGoal): FormState {
   return {
     title: goal.title,
     description: goal.description ?? "",
     icon: goal.icon || "🎯",
     color: goal.color || "#52525b",
     deadline: toDateInputValue(goal.deadline),
-    estimatedHours:
-      goal.estimatedHours?.toString() ?? "",
+    estimatedHours: goal.estimatedHours?.toString() ?? "",
     notes: goal.notes ?? "",
     category: goal.category,
     priorityType: goal.priorityType,
@@ -65,115 +55,69 @@ function createFormState(
   };
 }
 
-export function GoalDetailsPanel({
-  goal,
-  onClose,
-  onSaved,
-}: GoalDetailsPanelProps) {
-  const [form, setForm] =
-    useState<FormState | null>(null);
+export function GoalDetailsPanel({ goal, onClose }: GoalDetailsPanelProps) {
+  const [form, setForm] = useState(() => createFormState(goal));
   const [error, setError] = useState("");
-  const [isPending, startTransition] =
-    useTransition();
+  const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
-    if (!goal) {
-      setForm(null);
-      return;
-    }
-
-    setForm(createFormState(goal));
-    setError("");
-  }, [goal]);
-
-  useEffect(() => {
-    if (!goal) return;
-
+    const previousOverflow = document.body.style.overflow;
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         onClose();
       }
     }
 
-    document.addEventListener(
-      "keydown",
-      handleKeyDown,
-    );
+    document.addEventListener("keydown", handleKeyDown);
     document.body.style.overflow = "hidden";
 
     return () => {
-      document.removeEventListener(
-        "keydown",
-        handleKeyDown,
-      );
-      document.body.style.overflow = "";
+      document.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = previousOverflow;
     };
-  }, [goal, onClose]);
-
-  if (!goal || !form) {
-    return null;
-  }
+  }, [onClose]);
 
   function updateField<K extends keyof FormState>(
     field: K,
     value: FormState[K],
   ) {
-    setForm((current) =>
-      current
-        ? {
-            ...current,
-            [field]: value,
-          }
-        : current,
-    );
+    setForm((current) => ({ ...current, [field]: value }));
   }
 
   function handleSave() {
     setError("");
 
     const estimatedHours =
-      form?.estimatedHours.trim() === ""
-        ? null
-        : Number(form?.estimatedHours);
+      form.estimatedHours.trim() === "" ? null : Number(form.estimatedHours);
 
     if (
       estimatedHours !== null &&
-      (!Number.isFinite(estimatedHours) ||
-        estimatedHours < 0)
+      (!Number.isFinite(estimatedHours) || estimatedHours < 0)
     ) {
-      setError(
-        "Estimated hours must be a positive number",
-      );
+      setError("Estimated hours must be a positive number");
       return;
     }
 
     startTransition(async () => {
-      const result = await updateGoal(goal?._id ?? "", {
-        title: form?.title,
-        description: form?.description,
-        icon: form?.icon,
-        color: form?.color,
-        deadline: form?.deadline || null,
+      const result = await updateGoal(goal._id, {
+        title: form.title,
+        description: form.description,
+        icon: form.icon,
+        color: form.color,
+        deadline: form.deadline || null,
         estimatedHours,
-        notes: form?.notes,
-        category: form?.category as
-          | (typeof GOAL_CATEGORIES)[number]
-          | null,
-        priorityType: form?.priorityType as
-          | (typeof GOAL_PRIORITY_TYPES)[number]
-          | null,
-        level: form?.level as
-          (typeof GOAL_LEVELS)[number],
+        notes: form.notes,
+        category: form.category as (typeof GOAL_CATEGORIES)[number] | null,
+        priorityType: form.priorityType as
+          (typeof GOAL_PRIORITY_TYPES)[number] | null,
+        level: form.level as (typeof GOAL_LEVELS)[number],
       });
 
       if (!result.success) {
-        setError(
-          result.error ?? "Failed to save goal",
-        );
+        setError(result.error ?? "Failed to save goal");
         return;
       }
 
-      onSaved(result.goal as VisionGoal);
       onClose();
     });
   }
@@ -218,12 +162,7 @@ export function GoalDetailsPanel({
 
               <input
                 value={form.icon}
-                onChange={(event) =>
-                  updateField(
-                    "icon",
-                    event.target.value,
-                  )
-                }
+                onChange={(event) => updateField("icon", event.target.value)}
                 maxLength={10}
                 className="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-4 py-3 text-center text-2xl outline-none transition focus:border-white"
               />
@@ -236,12 +175,7 @@ export function GoalDetailsPanel({
 
               <input
                 value={form.title}
-                onChange={(event) =>
-                  updateField(
-                    "title",
-                    event.target.value,
-                  )
-                }
+                onChange={(event) => updateField("title", event.target.value)}
                 maxLength={360}
                 className="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-4 py-3 outline-none transition focus:border-white"
               />
@@ -256,10 +190,7 @@ export function GoalDetailsPanel({
             <textarea
               value={form.description}
               onChange={(event) =>
-                updateField(
-                  "description",
-                  event.target.value,
-                )
+                updateField("description", event.target.value)
               }
               maxLength={2000}
               rows={4}
@@ -276,12 +207,7 @@ export function GoalDetailsPanel({
 
               <select
                 value={form.level}
-                onChange={(event) =>
-                  updateField(
-                    "level",
-                    event.target.value,
-                  )
-                }
+                onChange={(event) => updateField("level", event.target.value)}
                 className="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-4 py-3 outline-none transition focus:border-white"
               >
                 {GOAL_LEVELS.map((level) => (
@@ -300,23 +226,15 @@ export function GoalDetailsPanel({
               <select
                 value={form.priorityType}
                 onChange={(event) =>
-                  updateField(
-                    "priorityType",
-                    event.target.value,
-                  )
+                  updateField("priorityType", event.target.value)
                 }
                 className="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-4 py-3 outline-none transition focus:border-white"
               >
-                {GOAL_PRIORITY_TYPES.map(
-                  (priority) => (
-                    <option
-                      key={priority}
-                      value={priority}
-                    >
-                      {priority}
-                    </option>
-                  ),
-                )}
+                {GOAL_PRIORITY_TYPES.map((priority) => (
+                  <option key={priority} value={priority}>
+                    {priority}
+                  </option>
+                ))}
               </select>
             </label>
           </div>
@@ -328,19 +246,11 @@ export function GoalDetailsPanel({
 
             <select
               value={form.category}
-              onChange={(event) =>
-                updateField(
-                  "category",
-                  event.target.value,
-                )
-              }
+              onChange={(event) => updateField("category", event.target.value)}
               className="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-4 py-3 outline-none transition focus:border-white"
             >
               {GOAL_CATEGORIES.map((category) => (
-                <option
-                  key={category}
-                  value={category}
-                >
+                <option key={category} value={category}>
                   {category.replaceAll("-", " / ")}
                 </option>
               ))}
@@ -357,23 +267,13 @@ export function GoalDetailsPanel({
                 <input
                   type="color"
                   value={form.color}
-                  onChange={(event) =>
-                    updateField(
-                      "color",
-                      event.target.value,
-                    )
-                  }
+                  onChange={(event) => updateField("color", event.target.value)}
                   className="h-12 w-14 cursor-pointer rounded-xl border border-zinc-700 bg-zinc-950 p-1"
                 />
 
                 <input
                   value={form.color}
-                  onChange={(event) =>
-                    updateField(
-                      "color",
-                      event.target.value,
-                    )
-                  }
+                  onChange={(event) => updateField("color", event.target.value)}
                   className="min-w-0 flex-1 rounded-xl border border-zinc-700 bg-zinc-950 px-4 py-3 font-mono text-sm uppercase outline-none transition focus:border-white"
                 />
               </div>
@@ -388,10 +288,7 @@ export function GoalDetailsPanel({
                 type="date"
                 value={form.deadline}
                 onChange={(event) =>
-                  updateField(
-                    "deadline",
-                    event.target.value,
-                  )
+                  updateField("deadline", event.target.value)
                 }
                 className="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-4 py-3 outline-none transition focus:border-white"
               />
@@ -409,10 +306,7 @@ export function GoalDetailsPanel({
               step="0.5"
               value={form.estimatedHours}
               onChange={(event) =>
-                updateField(
-                  "estimatedHours",
-                  event.target.value,
-                )
+                updateField("estimatedHours", event.target.value)
               }
               className="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-4 py-3 outline-none transition focus:border-white"
               placeholder="For example: 40"
@@ -441,8 +335,7 @@ export function GoalDetailsPanel({
             </div>
 
             <p className="mt-2 text-xs leading-5 text-zinc-600">
-              Progress will be calculated from completed
-              subgoals.
+              Progress will be calculated from completed subgoals.
             </p>
           </div>
 
@@ -453,12 +346,7 @@ export function GoalDetailsPanel({
 
             <textarea
               value={form.notes}
-              onChange={(event) =>
-                updateField(
-                  "notes",
-                  event.target.value,
-                )
-              }
+              onChange={(event) => updateField("notes", event.target.value)}
               maxLength={10000}
               rows={7}
               className="w-full resize-y rounded-xl border border-zinc-700 bg-zinc-950 px-4 py-3 outline-none transition focus:border-white"
@@ -486,9 +374,7 @@ export function GoalDetailsPanel({
           <button
             type="button"
             onClick={handleSave}
-            disabled={
-              isPending || form.title.trim() === ""
-            }
+            disabled={isPending || form.title.trim() === ""}
             className="rounded-xl bg-white px-6 py-3 font-semibold text-black transition hover:bg-zinc-200 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isPending ? "Saving..." : "Save changes"}
