@@ -1,76 +1,15 @@
 "use client";
 
+import { useState } from "react";
+import type { GoalItem } from "@/validators/goal";
+import { KanbanBoard } from "@/components/planning/KanbanBoard";
 import { useKanbanGoals } from "@/components/planning/useKanbanGoals";
-import { KanbanGrid } from "@/components/planning/KanbanGrid";
-import { kanbanCollision } from "@/components/planning/kanban-collision";
-
-import {
-  DndContext,
-  DragEndEvent,
-  DragOverlay,
-  PointerSensor,
-  useSensor,
-  useSensors,
-} from "@dnd-kit/core";
-import { arrayMove } from "@dnd-kit/sortable";
-import { startTransition, useMemo, useState } from "react";
-
-import {
-  removeGoalFromMonth,
-  saveMonthlyGoalPositions,
-} from "@/server/actions/monthly-planning-actions";
-
-import type { GoalItem, MonthlyGoalStatus } from "@/validators/goal";
-
-import { MonthlyGoalCard } from "./MonthlyGoalCard";
-import { MonthlyKanbanColumn } from "./MonthlyKanbanColumn";
-import { MonthlyYearSource } from "./MonthlyYearSource";
 
 type MonthlyKanbanProps = {
   initialGoals: GoalItem[];
   initialYear: number;
   initialMonth: number;
 };
-
-const columns: Array<{
-  status: MonthlyGoalStatus;
-  title: string;
-  description: string;
-}> = [
-  {
-    status: "todo",
-    title: "To Do",
-    description: "Goals available for this month.",
-  },
-  {
-    status: "planned",
-    title: "Planned",
-    description: "Goals committed to the monthly plan.",
-  },
-  {
-    status: "in-progress",
-    title: "In Progress",
-    description: "Goals currently receiving active work.",
-  },
-  {
-    status: "today",
-    title: "Today",
-    description: "Goals that need attention today.",
-  },
-  {
-    status: "done",
-    title: "Done",
-    description: "Goals completed during this month.",
-  },
-];
-
-const validStatuses: MonthlyGoalStatus[] = [
-  "todo",
-  "planned",
-  "in-progress",
-  "today",
-  "done",
-];
 
 const monthNames = [
   "January",
@@ -98,122 +37,6 @@ export function MonthlyKanban({
 
   const [selectedMonth, setSelectedMonth] = useState(initialMonth);
 
-  const [activeGoalId, setActiveGoalId] = useState<string | null>(null);
-
-  const [error, setError] = useState<string | null>(null);
-
-  const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: {
-        distance: 6,
-      },
-    }),
-  );
-
-  const yearlyGoals = useMemo(
-    () => goals.filter((goal) => goal.planning?.year?.year === selectedYear),
-    [goals, selectedYear],
-  );
-
-  const monthlyGoals = useMemo(
-    () =>
-      goals.filter(
-        (goal) =>
-          goal.planning?.month?.year === selectedYear &&
-          goal.planning?.month?.month === selectedMonth,
-      ),
-    [goals, selectedYear, selectedMonth],
-  );
-
-  const activeGoal = useMemo(
-    () => goals.find((goal) => goal._id === activeGoalId) ?? null,
-    [goals, activeGoalId],
-  );
-
-  function getGoalIdFromDragId(id: string) {
-    return id.replace(/^month:/, "").replace(/^year-source:/, "");
-  }
-
-  function getColumnGoals(currentGoals: GoalItem[], status: MonthlyGoalStatus) {
-    return currentGoals
-      .filter(
-        (goal) =>
-          goal.planning?.month?.year === selectedYear &&
-          goal.planning?.month?.month === selectedMonth &&
-          goal.planning?.month?.status === status,
-      )
-      .sort(
-        (firstGoal, secondGoal) =>
-          (firstGoal.planning?.month?.order ?? 0) -
-          (secondGoal.planning?.month?.order ?? 0),
-      );
-  }
-
-  function normalizeMonthlyOrders(currentGoals: GoalItem[]) {
-    let normalizedGoals = [...currentGoals];
-
-    for (const column of columns) {
-      const columnGoals = getColumnGoals(normalizedGoals, column.status);
-
-      const orderByGoalId = new Map(
-        columnGoals.map((goal, index) => [goal._id, index]),
-      );
-
-      normalizedGoals = normalizedGoals.map((goal) => {
-        const newOrder = orderByGoalId.get(goal._id);
-
-        if (newOrder === undefined) {
-          return goal;
-        }
-
-        return {
-          ...goal,
-          planning: {
-            ...goal.planning,
-            month: {
-              year: selectedYear,
-              month: selectedMonth,
-              status: column.status,
-              order: newOrder,
-            },
-          },
-        };
-      });
-    }
-
-    return normalizedGoals;
-  }
-
-  function createPositionUpdates(currentGoals: GoalItem[]) {
-    const before = new Map(
-      goals.map((goal) => [goal._id, goal.planning?.month]),
-    );
-    return currentGoals
-      .filter(
-        (goal) =>
-          goal.planning?.month?.year === selectedYear &&
-          goal.planning?.month?.month === selectedMonth &&
-          goal.planning?.month !== null &&
-          goal.planning?.month !== undefined,
-      )
-      .map((goal) => ({
-        goalId: goal._id,
-        year: selectedYear,
-        month: selectedMonth,
-        status: goal.planning!.month!.status,
-        order: goal.planning!.month!.order,
-      }))
-      .filter((move) => {
-        const old = before.get(move.goalId);
-        return (
-          old?.year !== move.year ||
-          old.month !== move.month ||
-          old.status !== move.status ||
-          old.order !== move.order
-        );
-      });
-  }
-
   function changeMonth(amount: number) {
     let nextMonth = selectedMonth + amount;
     let nextYear = selectedYear;
@@ -230,394 +53,83 @@ export function MonthlyKanban({
 
     setSelectedMonth(nextMonth);
     setSelectedYear(nextYear);
-    setError(null);
   }
 
   function changeYear(amount: number) {
     setSelectedYear((currentYear) => currentYear + amount);
-
-    setError(null);
-  }
-
-  function handleDragEnd(event: DragEndEvent) {
-    const { active, over } = event;
-
-    setActiveGoalId(null);
-
-    if (!over) {
-      return;
-    }
-
-    const goalId =
-      String(active.data.current?.goalId ?? "").trim() ||
-      getGoalIdFromDragId(String(active.id));
-
-    if (!goalId) {
-      return;
-    }
-
-    const source = active.data.current?.source as "year" | "month" | undefined;
-
-    const overId = String(over.id);
-
-    setError(null);
-
-    /*
-     * Remove a goal from the selected month.
-     */
-    if (overId === "month-remove-zone") {
-      if (source !== "month") {
-        return;
-      }
-
-      const goalsWithoutMonth = goals.map((goal) =>
-        goal._id === goalId
-          ? {
-              ...goal,
-              planning: {
-                ...goal.planning,
-                month: null,
-              },
-            }
-          : goal,
-      );
-
-      const updatedGoals = normalizeMonthlyOrders(goalsWithoutMonth);
-
-      startTransition(async () => {
-        setGoals(updatedGoals);
-        const removeResult = await removeGoalFromMonth(goalId);
-
-        if (!removeResult.success) {
-          setError(removeResult.error ?? "Failed to remove goal from month");
-          return;
-        }
-      });
-
-      return;
-    }
-
-    let targetStatus: MonthlyGoalStatus | null = null;
-
-    let targetGoalId: string | null = null;
-
-    /*
-     * Dropped directly onto a column.
-     */
-    if (overId.startsWith("month-column:")) {
-      const possibleStatus = overId.replace(
-        "month-column:",
-        "",
-      ) as MonthlyGoalStatus;
-
-      if (validStatuses.includes(possibleStatus)) {
-        targetStatus = possibleStatus;
-      }
-    }
-
-    /*
-     * Dropped onto another monthly goal.
-     */
-    if (overId.startsWith("month:")) {
-      targetGoalId = getGoalIdFromDragId(overId);
-
-      const targetGoal = goals.find((goal) => goal._id === targetGoalId);
-
-      const possibleStatus = targetGoal?.planning?.month?.status;
-
-      if (possibleStatus && validStatuses.includes(possibleStatus)) {
-        targetStatus = possibleStatus;
-      }
-    }
-
-    if (!targetStatus) {
-      return;
-    }
-
-    const confirmedTargetStatus = targetStatus;
-
-    const draggedGoal = goals.find((goal) => goal._id === goalId);
-
-    if (!draggedGoal) {
-      return;
-    }
-
-    /*
-     * A goal can only be scheduled for a month belonging
-     * to the same year as its yearly plan.
-     */
-    if (draggedGoal.planning?.year?.year !== selectedYear) {
-      setError("This goal is not assigned to the selected yearly plan.");
-      return;
-    }
-
-    const sourceStatus =
-      draggedGoal.planning?.month?.year === selectedYear &&
-      draggedGoal.planning?.month?.month === selectedMonth
-        ? draggedGoal.planning.month.status
-        : null;
-
-    let updatedGoals = [...goals];
-
-    /*
-     * Reorder inside the same monthly column.
-     */
-    if (
-      sourceStatus === confirmedTargetStatus &&
-      targetGoalId &&
-      targetGoalId !== goalId
-    ) {
-      const columnGoals = getColumnGoals(goals, confirmedTargetStatus);
-
-      const oldIndex = columnGoals.findIndex((goal) => goal._id === goalId);
-
-      const newIndex = columnGoals.findIndex(
-        (goal) => goal._id === targetGoalId,
-      );
-
-      if (oldIndex === -1 || newIndex === -1 || oldIndex === newIndex) {
-        return;
-      }
-
-      const reorderedColumn = arrayMove(columnGoals, oldIndex, newIndex);
-
-      const orderByGoalId = new Map(
-        reorderedColumn.map((goal, index) => [goal._id, index]),
-      );
-
-      updatedGoals = goals.map((goal) => {
-        const newOrder = orderByGoalId.get(goal._id);
-
-        if (newOrder === undefined) {
-          return goal;
-        }
-
-        return {
-          ...goal,
-          planning: {
-            ...goal.planning,
-            month: {
-              year: selectedYear,
-              month: selectedMonth,
-              status: confirmedTargetStatus,
-              order: newOrder,
-            },
-          },
-        };
-      });
-    } else {
-      /*
-       * Move from the yearly source or another monthly column.
-       */
-      const targetColumnGoals = getColumnGoals(
-        goals,
-        confirmedTargetStatus,
-      ).filter((goal) => goal._id !== goalId);
-
-      let insertionIndex = targetColumnGoals.length;
-
-      if (targetGoalId) {
-        const hoveredIndex = targetColumnGoals.findIndex(
-          (goal) => goal._id === targetGoalId,
-        );
-
-        if (hoveredIndex !== -1) {
-          insertionIndex = hoveredIndex;
-        }
-      }
-
-      const movedGoal: GoalItem = {
-        ...draggedGoal,
-        planning: {
-          ...draggedGoal.planning,
-          month: {
-            year: selectedYear,
-            month: selectedMonth,
-            status: confirmedTargetStatus,
-            order: insertionIndex,
-          },
-        },
-      };
-
-      const reorderedTargetColumn = [
-        ...targetColumnGoals.slice(0, insertionIndex),
-        movedGoal,
-        ...targetColumnGoals.slice(insertionIndex),
-      ];
-
-      const targetOrderByGoalId = new Map(
-        reorderedTargetColumn.map((goal, index) => [goal._id, index]),
-      );
-
-      updatedGoals = goals.map((goal) => {
-        if (goal._id === goalId) {
-          return {
-            ...movedGoal,
-            planning: {
-              ...movedGoal.planning,
-              month: {
-                year: selectedYear,
-                month: selectedMonth,
-                status: confirmedTargetStatus,
-                order: targetOrderByGoalId.get(goalId) ?? 0,
-              },
-            },
-          };
-        }
-
-        const newTargetOrder = targetOrderByGoalId.get(goal._id);
-
-        if (newTargetOrder === undefined) {
-          return goal;
-        }
-
-        return {
-          ...goal,
-          planning: {
-            ...goal.planning,
-            month: {
-              year: selectedYear,
-              month: selectedMonth,
-              status: confirmedTargetStatus,
-              order: newTargetOrder,
-            },
-          },
-        };
-      });
-
-      updatedGoals = normalizeMonthlyOrders(updatedGoals);
-    }
-
-    startTransition(async () => {
-      setGoals(updatedGoals);
-      const result = await saveMonthlyGoalPositions(
-        createPositionUpdates(updatedGoals),
-      );
-
-      if (!result.success) {
-        setError(result.error ?? "Failed to update monthly plan");
-        return;
-      }
-    });
   }
 
   return (
-    <DndContext
-      id="kaizen-month"
-      sensors={sensors}
-      collisionDetection={kanbanCollision}
-      onDragStart={(event) => {
-        const goalId = event.active.data.current?.goalId;
+    <div className="flex min-w-0 flex-1 flex-col gap-5">
+      <header className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+        <div>
+          <h1 className="mt-1 text-3xl font-bold tracking-tight text-zinc-100">
+            {monthNames[selectedMonth]} {selectedYear}
+          </h1>
 
-        setActiveGoalId(goalId ? String(goalId) : null);
-      }}
-      onDragCancel={() => {
-        setActiveGoalId(null);
-      }}
-      onDragEnd={handleDragEnd}
-    >
-      <div className="flex min-w-0 flex-1 flex-col gap-5">
-        <header className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
-          <div>
-            <h1 className="mt-1 text-3xl font-bold tracking-tight text-zinc-100">
-              {monthNames[selectedMonth]} {selectedYear}
-            </h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-500">
+            Select which yearly goals should receive your attention during this
+            month.
+          </p>
+        </div>
 
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-500">
-              Select which yearly goals should receive your attention during
-              this month.
-            </p>
-          </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => changeYear(-1)}
+              className="rounded-lg border border-zinc-800 px-3 py-2 text-sm text-zinc-300 transition hover:border-zinc-600 hover:bg-zinc-900"
+              aria-label="Previous year"
+            >
+              −
+            </button>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => changeYear(-1)}
-                className="rounded-lg border border-zinc-800 px-3 py-2 text-sm text-zinc-300 transition hover:border-zinc-600 hover:bg-zinc-900"
-                aria-label="Previous year"
-              >
-                −
-              </button>
-
-              <div className="min-w-24 rounded-lg border border-zinc-800 px-4 py-2 text-center text-sm font-semibold text-zinc-100">
-                {selectedYear}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => changeYear(1)}
-                className="rounded-lg border border-zinc-800 px-3 py-2 text-sm text-zinc-300 transition hover:border-zinc-600 hover:bg-zinc-900"
-                aria-label="Next year"
-              >
-                +
-              </button>
+            <div className="min-w-24 rounded-lg border border-zinc-800 px-4 py-2 text-center text-sm font-semibold text-zinc-100">
+              {selectedYear}
             </div>
 
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => changeMonth(-1)}
-                className="rounded-lg border border-zinc-800 px-3 py-2 text-sm text-zinc-300 transition hover:border-zinc-600 hover:bg-zinc-900"
-                aria-label="Previous month"
-              >
-                ←
-              </button>
+            <button
+              type="button"
+              onClick={() => changeYear(1)}
+              className="rounded-lg border border-zinc-800 px-3 py-2 text-sm text-zinc-300 transition hover:border-zinc-600 hover:bg-zinc-900"
+              aria-label="Next year"
+            >
+              +
+            </button>
+          </div>
 
-              <div className="min-w-32 rounded-lg border border-zinc-800 px-4 py-2 text-center text-sm font-semibold text-zinc-100">
-                {monthNames[selectedMonth]}
-              </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => changeMonth(-1)}
+              className="rounded-lg border border-zinc-800 px-3 py-2 text-sm text-zinc-300 transition hover:border-zinc-600 hover:bg-zinc-900"
+              aria-label="Previous month"
+            >
+              ←
+            </button>
 
-              <button
-                type="button"
-                onClick={() => changeMonth(1)}
-                className="rounded-lg border border-zinc-800 px-3 py-2 text-sm text-zinc-300 transition hover:border-zinc-600 hover:bg-zinc-900"
-                aria-label="Next month"
-              >
-                →
-              </button>
+            <div className="min-w-32 rounded-lg border border-zinc-800 px-4 py-2 text-center text-sm font-semibold text-zinc-100">
+              {monthNames[selectedMonth]}
             </div>
+
+            <button
+              type="button"
+              onClick={() => changeMonth(1)}
+              className="rounded-lg border border-zinc-800 px-3 py-2 text-sm text-zinc-300 transition hover:border-zinc-600 hover:bg-zinc-900"
+              aria-label="Next month"
+            >
+              →
+            </button>
           </div>
-        </header>
+        </div>
+      </header>
 
-        {error ? (
-          <div className="rounded-xl border border-red-900/70 bg-red-950/30 px-4 py-3 text-sm text-red-300">
-            {error}
-          </div>
-        ) : null}
-
-        <KanbanGrid>
-          <MonthlyYearSource
-            goals={yearlyGoals}
-            selectedYear={selectedYear}
-            selectedMonth={selectedMonth}
-          />
-
-          {columns.map((column) => (
-            <MonthlyKanbanColumn
-              key={column.status}
-              status={column.status}
-              title={column.title}
-              description={column.description}
-              goals={monthlyGoals
-                .filter(
-                  (goal) => goal.planning?.month?.status === column.status,
-                )
-                .sort(
-                  (firstGoal, secondGoal) =>
-                    (firstGoal.planning?.month?.order ?? 0) -
-                    (secondGoal.planning?.month?.order ?? 0),
-                )}
-            />
-          ))}
-        </KanbanGrid>
-      </div>
-
-      <DragOverlay dropAnimation={null}>
-        {activeGoal ? (
-          <MonthlyGoalCard goal={activeGoal} source="month" overlay />
-        ) : null}
-      </DragOverlay>
-    </DndContext>
+      <KanbanBoard
+        key={selectedYear + "/" + selectedMonth}
+        period={{ board: "month", year: selectedYear, month: selectedMonth }}
+        goals={goals}
+        setGoals={setGoals}
+      />
+    </div>
   );
 }

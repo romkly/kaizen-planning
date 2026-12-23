@@ -7,11 +7,9 @@ import { CSS } from "@dnd-kit/utilities";
 import { PlannedDeadline } from "@/components/planning/PlannedDeadline";
 import type { GoalItem } from "@/validators/goal";
 
-type YearlyGoalCardProps = {
-  goal: GoalItem;
-  source: "vision" | "year";
-  overlay?: boolean;
-};
+import type { Board } from "./kanban-order";
+
+type CardProps = { goal: GoalItem; board: Board };
 
 function CardContent({ goal }: { goal: GoalItem }) {
   const progress = Math.min(100, Math.max(0, goal.progress ?? 0));
@@ -48,33 +46,23 @@ function CardContent({ goal }: { goal: GoalItem }) {
   );
 }
 
-export function YearlyGoalCard({
-  goal,
-  source,
-  overlay = false,
-}: YearlyGoalCardProps) {
-  // The overlay is visual only. It never registers a second drag target.
-  if (overlay) {
-    return (
-      <article
-        className={`w-[260px] rounded-xl border border-zinc-600 bg-zinc-900 p-3 shadow-2xl ${goal.completed ? "opacity-70" : ""}`}
-      >
-        <CardContent goal={goal} />
-      </article>
-    );
-  }
-
-  return source === "year" ? (
-    <BoardCard goal={goal} />
-  ) : (
-    <SourceCard goal={goal} />
+// Keep the preview independent of both drag hooks.
+export function GoalPreview({ goal }: { goal: GoalItem }) {
+  return (
+    <article
+      aria-hidden="true"
+      className={`w-[260px] rounded-xl border border-zinc-600 bg-zinc-900 p-3 shadow-2xl ${goal.completed ? "opacity-70" : ""}`}
+    >
+      <CardContent goal={goal} />
+    </article>
   );
 }
 
-function SourceCard({ goal }: { goal: GoalItem }) {
+export function SourceCard({ goal, board }: CardProps) {
+  const prefix = board === "year" ? "vision" : "year-source";
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
-    id: `vision:${goal._id}`,
-    data: { type: "vision-goal", goalId: goal._id, source: "vision" },
+    id: `${prefix}:${goal._id}`,
+    data: { goalId: goal._id },
   });
 
   // Only DragOverlay moves while dragging from the source column.
@@ -91,8 +79,8 @@ function SourceCard({ goal }: { goal: GoalItem }) {
   );
 }
 
-function BoardCard({ goal }: { goal: GoalItem }) {
-  const status = goal.planning?.year?.status;
+export function BoardCard({ goal, board }: CardProps) {
+  const status = goal.planning?.[board]?.status;
   const {
     attributes,
     listeners,
@@ -102,8 +90,8 @@ function BoardCard({ goal }: { goal: GoalItem }) {
     transition,
     isDragging,
   } = useSortable({
-    id: `year:${goal._id}`,
-    data: { type: "year-goal", goalId: goal._id, source: "year", status },
+    id: `${board}:${goal._id}`,
+    data: { goalId: goal._id, status },
   });
 
   return (

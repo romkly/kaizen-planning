@@ -1,17 +1,11 @@
 import { z } from "zod";
+import type {
+  GoalPriorityType,
+  MonthlyPlanning,
+  YearlyPlanning,
+} from "@/constants/goals";
 
-export type YearlyGoalStatus =
-  | "todo"
-  | "planned"
-  | "in-progress"
-  | "done";
-
-export type MonthlyGoalStatus =
-  | "todo"
-  | "planned"
-  | "in-progress"
-  | "today"
-  | "done";
+export type { YearlyGoalStatus, MonthlyGoalStatus } from "@/constants/goals";
 
 export type GoalItem = {
   _id: string;
@@ -20,7 +14,7 @@ export type GoalItem = {
   description?: string;
 
   category: string | null;
-  priorityType: "must" | "want" | null;
+  priorityType: GoalPriorityType | null;
 
   parentGoalId: string | null;
 
@@ -47,18 +41,8 @@ export type GoalItem = {
   };
 
   planning?: {
-    year?: {
-      year: number;
-      status: YearlyGoalStatus;
-      order: number;
-    } | null;
-
-    month?: {
-      year: number;
-      month: number;
-      status: MonthlyGoalStatus;
-      order: number;
-    } | null;
+    year?: YearlyPlanning | null;
+    month?: MonthlyPlanning | null;
   };
 };
 

@@ -4,62 +4,29 @@ import mongoose, {
   type Types,
 } from "mongoose";
 
-import { GOAL_LEVELS } from "@/constants/goals";
+import {
+  GOAL_CATEGORIES,
+  GOAL_LEVELS,
+  GOAL_PRIORITY_TYPES as PRIORITY_TYPES,
+  MONTHLY_KANBAN_STATUSES as MONTHLY_GOAL_STATUSES,
+  YEARLY_KANBAN_STATUSES as YEARLY_GOAL_STATUSES,
+  type GoalCategory,
+  type GoalLevel,
+  type GoalPriorityType,
+  type MonthlyPlanning,
+  type YearlyPlanning,
+} from "@/constants/goals";
 
-export type GoalLevel = (typeof GOAL_LEVELS)[number];
-
-export const GOAL_CATEGORIES = [
-  "self-development",
-  "business",
-  "family",
-  "hobby",
-  "public-affairs",
-] as const;
-
-export const PRIORITY_TYPES = [
-  "must",
-  "want",
-] as const;
-
-export const YEARLY_GOAL_STATUSES = [
-  "todo",
-  "planned",
-  "in-progress",
-  "done",
-] as const;
-
-export const MONTHLY_GOAL_STATUSES = [
-  "todo",
-  "planned",
-  "in-progress",
-  "today",
-  "done",
-] as const;
-
-export type GoalCategory =
-  (typeof GOAL_CATEGORIES)[number];
-
-export type GoalPriorityType =
-  (typeof PRIORITY_TYPES)[number];
-
-export type YearlyGoalStatus =
-  (typeof YEARLY_GOAL_STATUSES)[number];
-
-export type MonthlyGoalStatus =
-  (typeof MONTHLY_GOAL_STATUSES)[number];
-
-export type YearlyPlanning = {
-  year: number;
-  status: YearlyGoalStatus;
-  order: number;
-};
-
-export type MonthlyPlanning = {
-  year: number;
-  month: number;
-  status: MonthlyGoalStatus;
-  order: number;
-};
+export { GOAL_CATEGORIES, PRIORITY_TYPES, MONTHLY_GOAL_STATUSES, YEARLY_GOAL_STATUSES };
+export type {
+  GoalCategory,
+  GoalLevel,
+  GoalPriorityType,
+  MonthlyGoalStatus,
+  MonthlyPlanning,
+  YearlyGoalStatus,
+  YearlyPlanning,
+} from "@/constants/goals";
 
 export type GoalPlacement = {
   visionBoard: boolean;

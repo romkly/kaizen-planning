@@ -6,37 +6,40 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 
-import type {
-  GoalItem,
-  YearlyGoalStatus,
-} from "@/validators/goal";
+import type { GoalItem, MonthlyGoalStatus } from "@/validators/goal";
+import type { Board } from "./kanban-order";
+import { BoardCard } from "./KanbanCards";
 
-import { YearlyGoalCard } from "./YearlyGoalCard";
-
-type YearlyKanbanColumnProps = {
-  status: YearlyGoalStatus;
-  title: string;
-  description: string;
+type ColumnProps = {
+  board: Board;
+  status: MonthlyGoalStatus;
   goals: GoalItem[];
 };
 
-export function YearlyKanbanColumn({
-  status,
-  title,
-  description,
-  goals,
-}: YearlyKanbanColumnProps) {
-  const { setNodeRef, isOver } = useDroppable({
-    id: `year-column:${status}`,
-    data: {
-      type: "year-column",
-      status,
-    },
-  });
+const labels = {
+  todo: "To Do",
+  planned: "Planned",
+  "in-progress": "In Progress",
+  today: "Today",
+  done: "Done",
+} satisfies Record<MonthlyGoalStatus, string>;
 
-  const sortableIds = goals.map(
-    (goal) => `year:${goal._id}`,
-  );
+export function KanbanColumn({ board, status, goals }: ColumnProps) {
+  const { setNodeRef, isOver } = useDroppable({
+    id: `${board}-column:${status}`,
+    data: { status },
+  });
+  const sortableIds = goals.map((goal) => `${board}:${goal._id}`);
+  const descriptions = {
+    todo:
+      board === "year"
+        ? "Goals you may work on this year."
+        : "Goals available for this month.",
+    planned: `Goals committed to the ${board}ly plan.`,
+    "in-progress": "Goals currently receiving active work.",
+    today: "Goals that need attention today.",
+    done: `Goals completed during this ${board}.`,
+  };
 
   return (
     <section
@@ -52,9 +55,7 @@ export function YearlyKanbanColumn({
     >
       <header className="mb-4">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="font-semibold text-zinc-100">
-            {title}
-          </h2>
+          <h2 className="font-semibold text-zinc-100">{labels[status]}</h2>
 
           <span className="rounded-full border border-zinc-700 px-2 py-0.5 text-xs text-zinc-400">
             {goals.length}
@@ -62,7 +63,7 @@ export function YearlyKanbanColumn({
         </div>
 
         <p className="mt-1 min-h-10 text-xs leading-5 text-zinc-400">
-          {description}
+          {descriptions[status]}
         </p>
       </header>
 
@@ -72,11 +73,7 @@ export function YearlyKanbanColumn({
       >
         <div className="space-y-3">
           {goals.map((goal) => (
-            <YearlyGoalCard
-              key={goal._id}
-              goal={goal}
-              source="year"
-            />
+            <BoardCard key={goal._id} goal={goal} board={board} />
           ))}
 
           {goals.length === 0 ? (
